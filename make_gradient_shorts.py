@@ -4,7 +4,7 @@ No image APIs, no LLM, no external generation: only ffmpeg gradients, edge-tts a
 the YouTube Data API. This cannot hit 429/402 image-generation errors.
 
 Usage:
-    python make_gradient_shorts.py            # build+upload up to SHORTS_PER_RUN (default 2)
+    python make_gradient_shorts.py            # build+upload up to SHORTS_PER_RUN (default 5)
     python make_gradient_shorts.py --dry-run  # build only, no upload, no state change
 
 State: state/shorts_state.json -> {"done": [...], "next": N}
@@ -27,7 +27,7 @@ OUT.mkdir(exist_ok=True)
 W, H, FPS = 1080, 1920, 30
 VOICE = os.environ.get("TTS_VOICE", "en-IN-NeerjaExpressiveNeural")
 RATE = os.environ.get("TTS_RATE", "150%")  # 250 WPM narration speed
-PER_RUN = int(os.environ.get("SHORTS_PER_RUN", "2"))
+PER_RUN = int(os.environ.get("SHORTS_PER_RUN", "5"))
 N_IMAGES = 10
 AFFILIATE = "?tag=motiondraft-20"
 DISCLOSURE = "⚠️ AI-generated visuals and AI narration. Story is original commentary/explainer content."

@@ -5,14 +5,14 @@ name: Shorts Upload (Daily)
 
 on:
   schedule:
-    # 2 shorts per day at 09:30 UTC (2:30 PM PKT)
+    # 5 shorts per day at 09:30 UTC (2:30 PM PKT)
     - cron: "30 9 * * *"
   workflow_dispatch:
     inputs:
       count:
         description: "How many pending shorts to build+upload"
         required: false
-        default: "2"
+        default: "5"
         type: string
       dry_run:
         description: "Build only (no upload, no state change)"
@@ -52,7 +52,7 @@ jobs:
       - name: Build and upload shorts
         env:
           TTS_VOICE: "en-IN-NeerjaExpressiveNeural"
-          SHORTS_PER_RUN: ${{ inputs.count || '2' }}
+          SHORTS_PER_RUN: ${{ inputs.count || '5' }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python make_gradient_shorts.py --dry-run
