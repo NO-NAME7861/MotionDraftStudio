@@ -59,15 +59,15 @@ def pick():
 if __name__ == "__main__":
     if not OPENROUTER_API_KEY:
         sys.exit("OPENROUTER_API_KEY not set - cannot pick trend")
-    for attempt in range(3):
+    for attempt in range(4):
         try:
             topic, moral = pick()
             print(json.dumps({"topic": topic, "moral": moral}))
-            break
+            sys.exit(0)
         except SystemExit:
             raise
         except Exception as e:
             print(f"trend pick failed (attempt {attempt + 1}): {e}", file=sys.stderr, flush=True)
-            if attempt < 2:
-                time.sleep(10)
-    sys.exit(0)
+            if attempt < 3:
+                time.sleep(60)  # backoff on rate-limit (429) / transient errors
+    sys.exit(1)
