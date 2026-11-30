@@ -11,6 +11,8 @@ CI:  in mega_explainer.yml (daily 00:30 UTC via GitHub Actions)
 import os, sys, json, subprocess, random, time, urllib.request, urllib.parse, re
 from pathlib import Path
 
+from llm_fallback import call_gemini, gemini_available
+
 ROOT = Path(__file__).parent
 WORK = ROOT / "explainer-work"
 WORK.mkdir(exist_ok=True)
@@ -40,10 +42,7 @@ FALLBACK_MODELS    = [m for m in [
     "google/gemma-4-26b-a4b-it:free",
     "google/gemma-4-31b-it:free",
     "baidu/ernie-5.5-flash-preview:free",
-    "inclusionai/ling-3.2-flash:free",
-    "recursive/flint-v1.0:free",
     "particle-ai/particle-1:free",
-    "dots-studio/dots-3-note-preview:free",
 ]]
 CF_ID    = os.environ.get("CF_ACCOUNT_ID", "").strip()
 CF_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
@@ -161,20 +160,37 @@ Requirements:
 - Reply with ONLY JSON: {{"narration": "..."}}
 """
     models = [OPENROUTER_MODEL] + [m for m in FALLBACK_MODELS if m != OPENROUTER_MODEL]
+    floor = int(APPROX_WORDS_PER_PART * 0.5)
+    # Fast pass: one attempt per free model. A 429 means the free tier is capped,
+    # so waiting 60s per model only burns the job timeout.
     for model in models:
-        for attempt in range(3):
+        try:
+            ep = _call_llm_once(model, sys_prompt, user_prompt)
+            nar = ep.get("narration", "")
+            wc = len(nar.split())
+            log(f"  part {part_idx} via {model}: {wc} words")
+            if wc >= floor:
+                return nar
+            log("  too short, trying next provider")
+        except Exception as e:
+            log(f"  part {part_idx} {model} fail: {str(e)[:80]}")
+    if gemini_available():
+        for attempt in range(2):
             try:
-                ep = _call_llm_once(model, sys_prompt, user_prompt)
+                ep = call_gemini(sys_prompt, user_prompt, temperature=0.9, max_tokens=12000)
                 nar = ep.get("narration", "")
                 wc = len(nar.split())
-                log(f"  part {part_idx} via {model} (att {attempt + 1}): {wc} words")
-                if wc >= int(APPROX_WORDS_PER_PART * 0.5):
+                log(f"  part {part_idx} via Gemini (att {attempt + 1}): {wc} words")
+                if wc >= floor:
                     return nar
-                log("  too short, retry")
+                log("  too short, retrying Gemini")
             except Exception as e:
-                log(f"  part {part_idx} {model} att {attempt + 1} fail: {str(e)[:60]}")
-                time.sleep(60)  # backoff on rate-limit (429) / transient LLM errors
-    sys.exit(f"part {part_idx} failed across all models")
+                log(f"  part {part_idx} Gemini att {attempt + 1} fail: {str(e)[:120]}")
+                if attempt == 0:
+                    time.sleep(20)
+    else:
+        log("  Gemini fallback unavailable (GEMINI_API_KEY not set)")
+    sys.exit(f"part {part_idx} failed across all providers")
 
 def media_duration(path):
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",

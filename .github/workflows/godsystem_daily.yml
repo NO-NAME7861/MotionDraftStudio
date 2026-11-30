@@ -79,6 +79,7 @@ jobs:
         env:
           TTS_VOICE: "en-IN-NeerjaExpressiveNeural"
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_MODEL: "nvidia/nemotron-3-ultra-550b-a55b:free"
           EPISODES_CSV: episodes_godsystem.csv
           EPISODE_ID: ${{ steps.next_ep.outputs.id }}

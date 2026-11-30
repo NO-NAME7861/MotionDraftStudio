@@ -12,6 +12,8 @@ import urllib.request, urllib.parse
 from pathlib import Path
 from datetime import datetime
 
+from llm_fallback import call_gemini, gemini_available
+
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / "work"
 STATE_FILE = ROOT / "state" / "episodes.json"
@@ -31,10 +33,7 @@ FALLBACK_MODELS    = [m for m in [
     "nvidia/nemotron-3-ultra-550b-a55b:free",
     "nvidia/nemotron-3.5-lightning:free",
     "baidu/ernie-5.5-flash-preview:free",
-    "inclusionai/ling-3.2-flash:free",
-    "recursive/flint-v1.0:free",
     "particle-ai/particle-1:free",
-    "dots-studio/dots-3-note-preview:free",
     "google/gemma-4-31b-it:free",
     "google/gemma-4-26b-a4b-it:free",
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
@@ -144,20 +143,35 @@ def _call_llm_once(model, sys_prompt, user_prompt):
             return json.loads(fixed[:fixed.rfind("}") + 1], strict=False)
 
 def _generate_once(sys_prompt, user_prompt):
-    """Try every model (OpenRouter free tier) up to 3 attempts each; return parsed JSON."""
+    """Fast pass over OpenRouter free models, then Gemini fallback.
+
+    One attempt per model (no 60s sleeps): a 429 on one model almost always means
+    the whole free tier is capped, so waiting only burns the job timeout.
+    """
     models = [OPENROUTER_MODEL] + [m for m in FALLBACK_MODELS if m != OPENROUTER_MODEL]
     failures = []
     for model in models:
-        for attempt in range(3):
+        try:
+            ep = _call_llm_once(model, sys_prompt, user_prompt)
+            log(f"LLM OK via {model}")
+            return ep
+        except Exception as e:
+            log(f"model {model} failed: {str(e)[:120]}")
+            failures.append(f"{model}: {e}")
+    if gemini_available():
+        for attempt in range(2):
             try:
-                ep = _call_llm_once(model, sys_prompt, user_prompt)
-                log(f"LLM OK via {model} (attempt {attempt + 1})")
+                ep = call_gemini(sys_prompt, user_prompt, temperature=0.9, max_tokens=13500)
+                log(f"LLM OK via Gemini fallback (attempt {attempt + 1})")
                 return ep
             except Exception as e:
-                log(f"model {model} attempt {attempt + 1} failed: {e}")
-                failures.append(f"{model}: {e}")
-                time.sleep(60)  # backoff on rate-limit (429) / transient LLM errors
-    sys.exit("All LLM models failed:\n" + "\n\n".join(failures))
+                log(f"Gemini attempt {attempt + 1} failed: {str(e)[:160]}")
+                failures.append(f"gemini: {e}")
+                if attempt == 0:
+                    time.sleep(20)
+    else:
+        failures.append("gemini: GEMINI_API_KEY not set")
+    sys.exit("All LLM providers failed:\n" + "\n\n".join(failures))
 
 def call_llm(row):
     track = (row.get("track") or STYLE or "japanese").strip().lower()
@@ -507,8 +521,8 @@ def add_to_playlist(video_id, track):
 # ---------------------------------------------------------------- main
 
 def main():
-    if not OPENROUTER_API_KEY:
-        sys.exit("OPENROUTER_API_KEY not set")
+    if not OPENROUTER_API_KEY and not gemini_available():
+        sys.exit("No LLM key: set OPENROUTER_API_KEY or GEMINI_API_KEY")
 
     row = load_episode()
     log(f"episode: {row['id']} | {row['topic']}")
