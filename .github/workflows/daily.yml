@@ -3,8 +3,10 @@ name: Daily Episode Upload
 on:
   schedule:
     # 5 long videos per day (uploaded daily) - minimum 3 hours target each
-    # (PKT: 5 AM / 9 AM / 1 PM / 5 PM / 9 PM)
-    - cron: "0 0,4,8,12,16 * * *"
+    # (PKT: 5:30 AM / 9 AM / 1 PM / 5 PM / 9 PM)
+    # First run is 00:30 UTC: OpenRouter's free daily quota resets at 00:00 UTC.
+    - cron: "30 0 * * *"
+    - cron: "0 4,8,12,16 * * *"
   workflow_dispatch:
     inputs:
       privacy:
