@@ -156,7 +156,7 @@ def _generate_once(sys_prompt, user_prompt):
             except Exception as e:
                 log(f"model {model} attempt {attempt + 1} failed: {e}")
                 failures.append(f"{model}: {e}")
-                time.sleep(20)
+                time.sleep(60)  # backoff on rate-limit (429) / transient LLM errors
     sys.exit("All LLM models failed:\n" + "\n\n".join(failures))
 
 def call_llm(row):

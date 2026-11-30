@@ -173,7 +173,7 @@ Requirements:
                 log("  too short, retry")
             except Exception as e:
                 log(f"  part {part_idx} {model} att {attempt + 1} fail: {str(e)[:60]}")
-                time.sleep(15)
+                time.sleep(60)  # backoff on rate-limit (429) / transient LLM errors
     sys.exit(f"part {part_idx} failed across all models")
 
 def media_duration(path):
