@@ -30,6 +30,11 @@ on:
         required: false
         default: "public"
         type: string
+      parts:
+        description: "Story parts count (default 6; 8 ~= 2hr)"
+        required: false
+        default: "6"
+        type: string
 
 permissions:
   contents: write
@@ -82,6 +87,7 @@ jobs:
           EXPLAINER_SKIP_LLM: ${{ inputs.skip_llm && '1' || '0' }}
           EXPLAINER_SALVAGE_FILE: ${{ inputs.salvage_file }}
           EXPLAINER_PRIVACY: ${{ inputs.privacy && inputs.privacy || 'public' }}
+          EXPLAINER_PARTS: ${{ inputs.parts && inputs.parts || '6' }}
           WORDS_PER_PART: 3000
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
