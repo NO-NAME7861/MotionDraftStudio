@@ -199,16 +199,39 @@ Requirements:
     # A near-floor draft is cheaper to extend than to regenerate from scratch.
     have = len(best_nar.split())
     if best_nar and have >= floor * 0.4:
+        need = max(300, APPROX_WORDS_PER_PART - have)
+        tail = best_nar[-1800:]
+        cont_prompt = (
+            f"{user_prompt}\n\n"
+            f"The part so far ends with:\n...{tail}\n\n"
+            f"CONTINUE the same part from that exact point. Write the next ~{need} words. "
+            "Do NOT restart, do NOT repeat, do NOT summarise. "
+            "Return ONLY JSON: {\"narration\": \"...\"} containing ONLY the new continuation text."
+        )
+        for model in models:
+            try:
+                ep = _call_llm_once(model, sys_prompt, cont_prompt)
+                extra = (ep.get("narration") or "").strip()
+                wc_extra = len(extra.split())
+                log(f"  part {part_idx} continuation via {model}: {wc_extra} words")
+                if wc_extra >= need * 0.4:
+                    narration = best_nar.rstrip() + "\n\n" + extra
+                    wc = len(narration.split())
+                    log(f"  part {part_idx} extended to {wc} words (OpenRouter)")
+                    if wc >= floor:
+                        return narration
+            except Exception as e:
+                log(f"  part {part_idx} continuation {model} fail: {str(e)[:80]}")
+
         try:
             log(f"  part {part_idx}: extending best draft ({have} words) via Pollinations")
-            need = max(300, APPROX_WORDS_PER_PART - have)
             extra = pollinations_long(
                 user_prompt, target_words=need, chunk_words=850, log=log,
                 prefix_text=best_nar,
             )
             narration = best_nar.rstrip() + "\n\n" + extra.strip()
             wc = len(narration.split())
-            log(f"  part {part_idx} extended to {wc} words")
+            log(f"  part {part_idx} extended to {wc} words (Pollinations)")
             if wc >= floor:
                 return narration
         except Exception as e:

@@ -2,7 +2,7 @@ name: God-Level System Explainer Series (Daily)
 
 on:
   schedule:
-    - cron: "0 11 * * *"
+    - cron: "30 1 * * *"
   workflow_dispatch:
     inputs:
       episode_id:
