@@ -7,12 +7,16 @@ Usage:
     python make_gradient_shorts.py            # build+upload up to SHORTS_PER_RUN (default 5)
     python make_gradient_shorts.py --dry-run  # build only, no upload, no state change
 
-State: state/shorts_state.json -> {"done": [...], "next": N}
+State: state/shorts_state.json -> {"done": [...], "next": N,
+                                  "daily": {"date": "YYYY-MM-DD", "count": N},
+                                  "library": [generated scripts]}
 """
 import json
 import os
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -28,6 +32,7 @@ W, H, FPS = 1080, 1920, 30
 VOICE = os.environ.get("TTS_VOICE", "en-IN-NeerjaExpressiveNeural")
 RATE = os.environ.get("TTS_RATE", "150%")  # 250 WPM narration speed
 PER_RUN = int(os.environ.get("SHORTS_PER_RUN", "5"))
+DAILY_LIMIT = int(os.environ.get("SHORTS_DAILY_LIMIT", "5"))
 N_IMAGES = 10
 AFFILIATE = "?tag=motiondraft-20"
 DISCLOSURE = "⚠️ AI-generated visuals and AI narration. Story is original commentary/explainer content."
@@ -94,12 +99,53 @@ def log(*a):
 def load_state():
     if STATE_PATH.exists():
         return json.loads(STATE_PATH.read_text(encoding="utf-8"))
-    return {"done": [], "next": 0}
+    return {"done": [], "next": 0, "daily": {}, "library": []}
 
 
 def save_state(state):
     STATE_PATH.parent.mkdir(parents=True, exist_ok=True)
     STATE_PATH.write_text(json.dumps(state, indent=2), encoding="utf-8")
+
+
+def generate_shorts(n=5):
+    """Write fresh short scripts with the no-key Pollinations fallback.
+
+    One call returns all n scripts, so the whole batch costs a single
+    45-second anonymous rate-limit slot. Returns [] on any failure so the
+    workflow never breaks just because generation was unavailable.
+    """
+    try:
+        from llm_fallback import call_pollinations
+        prompt = (
+            f"Write {n} original Hindi (Devanagari) YouTube Shorts scripts. "
+            "Each is an emotionally charged moral story with a twist ending and 70-95 words "
+            "of spoken narration. Mix themes: betrayal by loved ones, a comeback after being "
+            "humiliated, family sacrifice, destiny, justice, hidden power. "
+            "Return ONLY a JSON object: "
+            '{"shorts": [{"title": "... #Shorts", "text": "..."}]} '
+            "No markdown, no English narration, no extra keys."
+        )
+        data = call_pollinations(
+            "You are a viral Hindi YouTube Shorts scriptwriter.",
+            prompt, temperature=0.95, max_tokens=1500, expect_json=True)
+        items = data.get("shorts") if isinstance(data, dict) else None
+        out = []
+        stamp = int(time.time())
+        for item in items or []:
+            title = (item.get("title") or "").strip()
+            text = (item.get("text") or "").strip()
+            if not title or len(text.split()) < 45:
+                continue
+            out.append({
+                "id": f"GEN{stamp}{len(out)}",
+                "title": title,
+                "text": text,
+            })
+        log(f"generated {len(out)} fresh shorts via Pollinations")
+        return out[:n]
+    except Exception as e:
+        log(f"short generation failed: {str(e)[:180]}")
+        return []
 
 
 def media_duration(path):
@@ -321,11 +367,43 @@ def main():
     dry = "--dry-run" in sys.argv
     state = load_state()
     done = set(state.get("done", []))
-    todo = [s for s in SHORTS if s["id"] not in done][:PER_RUN]
-    if not todo:
+    today = datetime.now(timezone.utc).date().isoformat()
+    daily = state.get("daily") or {}
+    if daily.get("date") != today:
+        daily = {"date": today, "count": 0}
+    state["daily"] = daily
+
+    if not dry:
+        left = DAILY_LIMIT - int(daily.get("count", 0))
+        if left <= 0:
+            log(f"daily cap reached ({daily['count']}/{DAILY_LIMIT} on {today} UTC) - nothing to do")
+            save_state(state)
+            return
+        budget = min(PER_RUN, left)
+    else:
+        budget = PER_RUN
+
+    library = SHORTS + [s for s in state.get("library", []) if s.get("id")]
+    seen, pending = set(), []
+    for short in library:
+        if short["id"] in done or short["id"] in seen:
+            continue
+        seen.add(short["id"])
+        pending.append(short)
+
+    if not pending and not dry:
+        # Script library is empty: write a fresh batch with the no-key fallback.
+        generated = generate_shorts(max(5, budget))
+        if generated:
+            state.setdefault("library", []).extend(generated)
+            save_state(state)
+            pending = generated
+
+    if not pending:
         log("no pending shorts - add new scripts to SHORTS")
         return
-    for short in todo:
+
+    for short in pending[:budget]:
         log(f"=== {short['id']} ===")
         path = build_short(short)
         if not dry:
@@ -333,7 +411,11 @@ def main():
             done.add(short["id"])
             state["done"] = sorted(done)
             state["next"] = len(done)
+            daily["count"] = int(daily.get("count", 0)) + 1
+            state["daily"] = daily
             save_state(state)
+    if not dry:
+        log(f"daily count: {daily['count']}/{DAILY_LIMIT} ({today} UTC)")
 
 
 if __name__ == "__main__":

@@ -1,12 +1,18 @@
 name: Shorts Upload (Daily)
 
 # Reliable Shorts pipeline: algorithmic gradient visuals + edge-tts + YouTube API.
-# No image APIs and no LLM, so it cannot hit 429/402 generation errors.
+# Uses no image APIs; if the script library runs dry it writes fresh scripts via
+# the no-key Pollinations fallback (one 45s-spaced call per 5 shorts).
 
 on:
   schedule:
-    # 5 shorts per day at 09:30 UTC (2:30 PM PKT)
+    # 5 shorts per day, hard-capped in state/shorts_state.json.
+    # Extra crons are catch-up slots: GitHub often delays/drops a single cron,
+    # and a later run no-ops once the daily counter reaches 5.
     - cron: "30 9 * * *"
+    - cron: "30 13 * * *"
+    - cron: "30 17 * * *"
+    - cron: "30 21 * * *"
   workflow_dispatch:
     inputs:
       count:

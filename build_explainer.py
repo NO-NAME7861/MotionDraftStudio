@@ -11,7 +11,7 @@ CI:  in mega_explainer.yml (daily 00:30 UTC via GitHub Actions)
 import os, sys, json, subprocess, random, time, urllib.request, urllib.parse, re
 from pathlib import Path
 
-from llm_fallback import call_gemini, gemini_available
+from llm_fallback import call_gemini, gemini_available, pollinations_long
 
 ROOT = Path(__file__).parent
 WORK = ROOT / "explainer-work"
@@ -147,7 +147,7 @@ def call_part(part_idx: int, total_parts: int, row: dict) -> str:
 Structure of remaining video:
   Part 1: Hook ΓÇö the curling facts about the arc. Skip nothing. Add suspense AND stakes.
   Part 2: The cast ΓÇö every named character, their role, their wound.
-  Part 3-{{total_parts - 1}}: Beat-by-beat retelling of the arc's chronology with commentary. In-between lines that break the fourth wall.
+  Part 3-{total_parts - 1}: Beat-by-beat retelling of the arc's chronology with commentary. In-between lines that break the fourth wall.
   Part {total_parts}: The author's message & a grin-worthy conclusion. End with the moral, explicitly and clearly.
 
 Requirements:
@@ -190,6 +190,33 @@ Requirements:
                     time.sleep(20)
     else:
         log("  Gemini fallback unavailable (GEMINI_API_KEY not set)")
+
+    # No-key fallback: Pollinations chunked long-form (1 reply / 45s per IP).
+    # A 6000-word part needs ~8 chunks, roughly 7 minutes per part.
+    log(f"  part {part_idx}: trying Pollinations chunked fallback")
+    try:
+        narration = pollinations_long(
+            user_prompt,
+            target_words=APPROX_WORDS_PER_PART,
+            chunk_words=850,
+            log=log,
+        )
+        wc = len(narration.split())
+        log(f"  part {part_idx} via Pollinations: {wc} words")
+        if wc < floor:
+            log(f"  pollinations short ({wc} < {floor}); extending")
+            extra = pollinations_long(
+                user_prompt + f"\n\nContinue part {part_idx} from where it stopped and finish it.",
+                target_words=floor + 400 - wc,
+                chunk_words=850,
+                log=log,
+            )
+            narration = narration.rstrip() + "\n\n" + extra
+            log(f"  part {part_idx} extended to {len(narration.split())} words")
+        return narration
+    except Exception as e:
+        log(f"  part {part_idx} Pollinations fallback failed: {str(e)[:160]}")
+
     sys.exit(f"part {part_idx} failed across all providers")
 
 def media_duration(path):
@@ -240,7 +267,7 @@ def main():
         log(f"SALVAGE mode: {len(narration.split())} words from {SALVAGE_FILE}")
     else:
         if not OPENROUTER_API_KEY:
-            sys.exit("OPENROUTER_API_KEY not set")
+            log("OPENROUTER_API_KEY not set - relying on Gemini/Pollinations fallback")
         parts = []
         for i in range(1, total + 1):
             parts.append(call_part(i, total, row))

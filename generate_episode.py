@@ -12,7 +12,7 @@ import urllib.request, urllib.parse
 from pathlib import Path
 from datetime import datetime
 
-from llm_fallback import call_gemini, gemini_available
+from llm_fallback import call_gemini, call_pollinations, gemini_available, pollinations_long
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / "work"
@@ -142,8 +142,8 @@ def _call_llm_once(model, sys_prompt, user_prompt):
                 raise RuntimeError("no JSON in reply: " + content[:1500])
             return json.loads(fixed[:fixed.rfind("}") + 1], strict=False)
 
-def _generate_once(sys_prompt, user_prompt):
-    """Fast pass over OpenRouter free models, then Gemini fallback.
+def _generate_once(sys_prompt, user_prompt, row=None):
+    """Fast pass over OpenRouter free models, then Gemini, then Pollinations.
 
     One attempt per model (no 60s sleeps): a 429 on one model almost always means
     the whole free tier is capped, so waiting only burns the job timeout.
@@ -171,6 +171,35 @@ def _generate_once(sys_prompt, user_prompt):
                     time.sleep(20)
     else:
         failures.append("gemini: GEMINI_API_KEY not set")
+
+    # No-key chunked fallback: metadata JSON first, then narration in ~850-word
+    # chunks (Pollinations anonymous tier is rate-limited to 1 reply / 45s).
+    topic = (row or {}).get("topic", "the episode")
+    moral = (row or {}).get("moral", "Every choice writes a new destiny.")
+    try:
+        meta_prompt = user_prompt + (
+            "\n\nReturn ONLY a JSON object with keys title, description, tags, moral, "
+            "image_prompts, thumbnail_prompt. Do NOT include narration."
+        )
+        meta = call_pollinations(sys_prompt, meta_prompt, temperature=0.8, max_tokens=1200)
+        if not isinstance(meta, dict):
+            raise RuntimeError("metadata is not a JSON object")
+        meta.setdefault("title", topic[:70])
+        meta.setdefault("description", f"{topic} - full story explained. AI-generated visuals and AI narration.")
+        meta.setdefault("tags", ["anime recap", "story explained", "hindi story", "transmigration"])
+        meta.setdefault("moral", moral)
+        meta.setdefault("thumbnail_prompt", f"dramatic YouTube thumbnail for {topic}, cinematic lighting, high contrast")
+        ips = meta.get("image_prompts")
+        if not isinstance(ips, list) or len(ips) < 20:
+            meta["image_prompts"] = [f"cinematic anime scene {i + 1} for {topic}, dramatic lighting" for i in range(20)]
+        narration = pollinations_long(user_prompt, target_words=MIN_WORDS + 500, chunk_words=850, log=log)
+        meta["narration"] = narration
+        meta["moral"] = meta.get("moral") or moral
+        log("LLM OK via Pollinations chunked fallback")
+        return meta
+    except Exception as e:
+        log(f"Pollinations fallback failed: {str(e)[:200]}")
+        failures.append(f"pollinations: {e}")
     sys.exit("All LLM providers failed:\n" + "\n\n".join(failures))
 
 def call_llm(row):
@@ -205,14 +234,33 @@ Episode brief (topic + moral):
 Title seed: {row['topic']}
 Moral: {row['moral']}"""
 
-    ep = _generate_once(sys_prompt, user_prompt)
+    ep = _generate_once(sys_prompt, user_prompt, row)
 
-    # Enforce the length floor: free models routinely under-deliver. Re-ask to expand.
+    # Enforce the length floor. First try the no-key chunked continuation (does
+    # not burn OpenRouter quota); only then ask OpenRouter for an expansion pass.
     words = len((ep.get("narration") or "").split())
+    if words < MIN_WORDS:
+        try:
+            need = MIN_WORDS + 400 - words
+            tail = (ep.get("narration") or "")[-1500:]
+            ext_prompt = (
+                f"Continue this episode narration seamlessly to its conclusion. "
+                f"Topic: {row['topic']}. Moral: {row['moral']}. "
+                "Style: Roman Urdu + English + Hindi mixed, one warm female voice. "
+                f"The existing narration ended with:\n...{tail}\n\n"
+                f"Write the next ~{need} words. Do not repeat or summarise; "
+                "finish the story and end with the explicit moral."
+            )
+            extra = pollinations_long(ext_prompt, target_words=need, chunk_words=850, log=log)
+            ep["narration"] = (ep.get("narration") or "").rstrip() + "\n\n" + extra
+            words = len(ep["narration"].split())
+            log(f"Pollinations continuation -> {words} words")
+        except Exception as e:
+            log(f"Pollinations continuation failed: {str(e)[:160]}")
     for attempt in range(2):
         if words >= MIN_WORDS:
             break
-        log(f"narration only {words} words (< {MIN_WORDS}); asking model to expand (pass {attempt + 1})")
+        log(f"narration only {words} words (< {MIN_WORDS}); asking OpenRouter to expand (pass {attempt + 1})")
         expand_prompt = user_prompt + (
             f"\n\nIMPORTANT: Your previous draft had only {words} words of narration. "
             f"Rewrite the COMPLETE episode JSON. The narration MUST be AT LEAST {MIN_WORDS + 500} words "
@@ -220,7 +268,7 @@ Moral: {row['moral']}"""
             "quiet beats, rising tension. Do NOT summarize. Do NOT shorten any scene."
         )
         try:
-            ep2 = _generate_once(sys_prompt, expand_prompt)
+            ep2 = _generate_once(sys_prompt, expand_prompt, row)
         except SystemExit as e:
             log(f"expansion pass failed ({e}); keeping previous narration")
             break
@@ -522,7 +570,7 @@ def add_to_playlist(video_id, track):
 
 def main():
     if not OPENROUTER_API_KEY and not gemini_available():
-        sys.exit("No LLM key: set OPENROUTER_API_KEY or GEMINI_API_KEY")
+        log("No OpenRouter/Gemini key - using no-key Pollinations fallback")
 
     row = load_episode()
     log(f"episode: {row['id']} | {row['topic']}")
