@@ -305,6 +305,16 @@ def mix_bgm(audio):
 
 def main():
     row = load_episode()
+    try:
+        import quota_ledger
+        if not quota_ledger.can_upload(1):
+            log("YouTube quota ledger: " + quota_ledger.summary())
+            sys.exit("quota exhausted for today - generation skipped, will retry next run "
+                     "(upload costs 1600 units of the 10k/day project quota)")
+    except SystemExit:
+        raise
+    except Exception as e:
+        log("quota pre-check skipped:", e)
     total = TARGET_PARTS
     if SKIP_LLM and SALVAGE_FILE:
         narration = Path(SALVAGE_FILE).read_text(encoding="utf-8")
@@ -456,6 +466,12 @@ def main():
             log(f"upload {int(status.progress() * 100)}%")
     vid = resp["id"]
     log(f"uploaded: https://youtu.be/{vid}")
+    try:
+        import quota_ledger
+        quota_ledger.record_upload()
+        log("quota ledger: " + quota_ledger.summary())
+    except Exception as e:
+        log("quota ledger skipped:", e)
 
     if thumb:
         try:

@@ -367,6 +367,14 @@ def main():
     dry = "--dry-run" in sys.argv
     state = load_state()
     done = set(state.get("done", []))
+    try:
+        import quota_ledger
+        if not dry and not quota_ledger.can_upload(1):
+            log("YouTube quota ledger: " + quota_ledger.summary())
+            log("quota exhausted for today - shorts skipped, will retry next cron slot")
+            return
+    except Exception as e:
+        log("quota pre-check skipped:", e)
     today = datetime.now(timezone.utc).date().isoformat()
     daily = state.get("daily") or {}
     if daily.get("date") != today:
@@ -414,6 +422,12 @@ def main():
             daily["count"] = int(daily.get("count", 0)) + 1
             state["daily"] = daily
             save_state(state)
+            try:
+                import quota_ledger
+                quota_ledger.record_upload()
+                log("quota ledger: " + quota_ledger.summary())
+            except Exception as e:
+                log("quota ledger skipped:", e)
     if not dry:
         log(f"daily count: {daily['count']}/{DAILY_LIMIT} ({today} UTC)")
 

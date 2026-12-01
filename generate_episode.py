@@ -478,6 +478,12 @@ def youtube_upload(ep, mp4, thumbnail):
             log(f"upload {int(status.progress() * 100)}%")
     vid = resp["id"]
     log(f"uploaded: https://youtu.be/{vid}")
+    try:
+        import quota_ledger
+        quota_ledger.record_upload()
+        log("quota ledger: " + quota_ledger.summary())
+    except Exception as e:
+        log("quota ledger skipped:", e)
 
     if thumbnail and Path(thumbnail).exists():
         try:

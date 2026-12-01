@@ -2,13 +2,17 @@ name: Daily Episode Upload
 
 on:
   schedule:
-    # 5 long videos per day (uploaded daily) - minimum 3 hours target each
-    # (PKT: 5:30 AM / 9 AM / 1 PM / 5 PM / 9 PM)
-    # First run is 00:30 UTC: OpenRouter's free daily quota resets at 00:00 UTC.
-    - cron: "30 0 * * *"
-    - cron: "0 4,8,12,16 * * *"
+    # Runs hourly; daily_gate.py uploads exactly 5/day, at least 165 min apart.
+    # So dropped/delayed GitHub crons are caught up by later runs, and a missed
+    # slot no longer means a missed video.
+    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
+      force:
+        description: "Bypass the daily gate (manual upload)"
+        required: false
+        default: false
+        type: boolean
       privacy:
         description: "Upload privacy"
         required: true
@@ -42,26 +46,39 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Daily upload gate (5/day, spaced)
+        id: gate
+        env:
+          DAILY_UPLOAD_LIMIT: "5"
+          UPLOAD_GAP_MINUTES: "165"
+          DAILY_UPLOAD_FORCE: ${{ inputs.force || 'false' }}
+        run: python3 daily_gate.py check
+
       - uses: actions/setup-python@v5
+        if: steps.gate.outputs.run == 'true'
         with:
           python-version: "3.11"
 
       - name: Install system deps
+        if: steps.gate.outputs.run == 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation fonts-indic fontconfig
           sudo fc-cache -f
 
       - name: Install Python deps
+        if: steps.gate.outputs.run == 'true'
         run: pip install -r requirements.txt
 
       - name: Decode YouTube token
+        if: steps.gate.outputs.run == 'true'
         run: |
           echo "${{ secrets.YOUTUBE_TOKEN_JSON }}" | base64 -d > token.json
           test -s token.json && echo "token.json OK"
 
       - name: Pick trending topic (AI trend selector)
         id: trend
+        if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -77,6 +94,7 @@ jobs:
           echo "Trending topic picked: $TOPIC"
 
       - name: Generate episode and upload
+        if: steps.gate.outputs.run == 'true'
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -93,7 +111,12 @@ jobs:
           UPLOAD: "1"
         run: python generate_episode.py
 
+      - name: Record daily upload
+        if: steps.gate.outputs.run == 'true'
+        run: python daily_gate.py record
+
       - name: Check subscriber milestones (tribute video at 50/100/500/1K/every-5K)
+        if: steps.gate.outputs.run == 'true'
         continue-on-error: true
         env:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
@@ -101,14 +124,15 @@ jobs:
         run: python check_milestones.py
 
       - name: Save progress state
+        if: steps.gate.outputs.run == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add state/episodes.json state/milestones.json
+          git add state/episodes.json state/milestones.json state/daily_uploads.json state/quota_ledger.json
           git diff --cached --quiet || (git commit -m "chore: advance episode state" && git pull --rebase origin main && git push origin HEAD:main)
 
       - name: Upload work artifacts for debugging
-        if: always()
+        if: always() && steps.gate.outputs.run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: episode-work
