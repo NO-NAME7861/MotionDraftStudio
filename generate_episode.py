@@ -242,16 +242,15 @@ Moral: {row['moral']}"""
     if words < MIN_WORDS:
         try:
             need = MIN_WORDS + 400 - words
-            tail = (ep.get("narration") or "")[-1500:]
             ext_prompt = (
                 f"Continue this episode narration seamlessly to its conclusion. "
                 f"Topic: {row['topic']}. Moral: {row['moral']}. "
                 "Style: Roman Urdu + English + Hindi mixed, one warm female voice. "
-                f"The existing narration ended with:\n...{tail}\n\n"
                 f"Write the next ~{need} words. Do not repeat or summarise; "
                 "finish the story and end with the explicit moral."
             )
-            extra = pollinations_long(ext_prompt, target_words=need, chunk_words=850, log=log)
+            extra = pollinations_long(ext_prompt, target_words=need, chunk_words=850,
+                                      log=log, prefix_text=ep.get("narration") or "")
             ep["narration"] = (ep.get("narration") or "").rstrip() + "\n\n" + extra
             words = len(ep["narration"].split())
             log(f"Pollinations continuation -> {words} words")

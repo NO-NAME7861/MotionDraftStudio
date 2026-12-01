@@ -161,6 +161,7 @@ Requirements:
 """
     models = [OPENROUTER_MODEL] + [m for m in FALLBACK_MODELS if m != OPENROUTER_MODEL]
     floor = int(APPROX_WORDS_PER_PART * 0.5)
+    best_nar = ""
     # Fast pass: one attempt per free model. A 429 means the free tier is capped,
     # so waiting 60s per model only burns the job timeout.
     for model in models:
@@ -171,6 +172,8 @@ Requirements:
             log(f"  part {part_idx} via {model}: {wc} words")
             if wc >= floor:
                 return nar
+            if wc > len(best_nar.split()):
+                best_nar = nar
             log("  too short, trying next provider")
         except Exception as e:
             log(f"  part {part_idx} {model} fail: {str(e)[:80]}")
@@ -183,6 +186,8 @@ Requirements:
                 log(f"  part {part_idx} via Gemini (att {attempt + 1}): {wc} words")
                 if wc >= floor:
                     return nar
+                if wc > len(best_nar.split()):
+                    best_nar = nar
                 log("  too short, retrying Gemini")
             except Exception as e:
                 log(f"  part {part_idx} Gemini att {attempt + 1} fail: {str(e)[:120]}")
@@ -190,6 +195,24 @@ Requirements:
                     time.sleep(20)
     else:
         log("  Gemini fallback unavailable (GEMINI_API_KEY not set)")
+
+    # A near-floor draft is cheaper to extend than to regenerate from scratch.
+    have = len(best_nar.split())
+    if best_nar and have >= floor * 0.4:
+        try:
+            log(f"  part {part_idx}: extending best draft ({have} words) via Pollinations")
+            need = max(300, APPROX_WORDS_PER_PART - have)
+            extra = pollinations_long(
+                user_prompt, target_words=need, chunk_words=850, log=log,
+                prefix_text=best_nar,
+            )
+            narration = best_nar.rstrip() + "\n\n" + extra.strip()
+            wc = len(narration.split())
+            log(f"  part {part_idx} extended to {wc} words")
+            if wc >= floor:
+                return narration
+        except Exception as e:
+            log(f"  part {part_idx} extension failed: {str(e)[:160]}")
 
     # No-key fallback: Pollinations chunked long-form (1 reply / 45s per IP).
     # A 6000-word part needs ~8 chunks, roughly 7 minutes per part.
