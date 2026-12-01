@@ -1,4 +1,6 @@
 token.json
+shorts_token.json
+*.b64
 client_secret*.json
 work/
 __pycache__/
