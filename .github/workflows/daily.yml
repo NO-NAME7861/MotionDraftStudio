@@ -42,6 +42,12 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  # One upload workflow at a time per repo: keeps quota_ledger.json and the
+  # state files consistent (no rebase conflicts, no duplicate uploads).
+  group: youtube-upload-queue
+  cancel-in-progress: false
+
 jobs:
   generate-and-upload:
     runs-on: ubuntu-latest

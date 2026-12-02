@@ -32,6 +32,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: youtube-upload-queue
+  cancel-in-progress: false
+
 jobs:
   shorts:
     runs-on: ubuntu-latest
