@@ -26,7 +26,7 @@ import quota_ledger
 STATE = Path(__file__).parent / "state" / "daily_uploads.json"
 LIMIT = int(os.environ.get("DAILY_UPLOAD_LIMIT", "5"))
 GAP_MIN = int(os.environ.get("UPLOAD_GAP_MINUTES", "165"))
-SAFETY_UNITS = int(os.environ.get("QUOTA_SAFETY_UNITS", "300"))
+SAFETY_UNITS = int(os.environ.get("QUOTA_SAFETY_UNITS", "100"))
 FORCE = os.environ.get("DAILY_UPLOAD_FORCE", "false").lower() == "true"
 
 
