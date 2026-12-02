@@ -1,0 +1,17 @@
+name: Scheduler Ping (temp)
+
+# Temporary diagnostic: verifies that GitHub registers schedule events for this
+# repository after the 2026-12-01 rename. Deleted once the real crons are back.
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "scheduler alive at $(date -u +%FT%TZ)"
