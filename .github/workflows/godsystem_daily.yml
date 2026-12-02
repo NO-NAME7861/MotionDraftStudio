@@ -2,7 +2,10 @@ name: God-Level System Explainer Series (Daily)
 
 on:
   schedule:
-    - cron: "30 1 * * *"
+    # 10:30 UTC = 15:30 PKT: after the 08:00 UTC quota reset, the daily long
+    # upload and the 09:30 Shorts batch. The quota pre-check keeps this as a
+    # fallback slot (runs only if the day's upload budget still has room).
+    - cron: "30 10 * * *"
   workflow_dispatch:
     inputs:
       episode_id:
