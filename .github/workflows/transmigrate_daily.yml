@@ -1,5 +1,8 @@
 name: Transmigration Betrayal Series (Daily)
 
+# Scheduler note: re-touched after the 2026-12-01 repo rename so GitHub
+# re-registers the cron on the default branch.
+
 on:
   schedule:
     # 3-6 hour long videos; slot 30 14 * * * (2:30 PM PKT)

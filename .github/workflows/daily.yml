@@ -1,5 +1,9 @@
 name: Daily Episode Upload
 
+# Scheduler note: this file must live on the default branch; GitHub re-reads
+# the cron on each push. The repo rename on 2026-12-01 stopped schedule events
+# until the workflow was re-registered (disable/enable + touch).
+
 on:
   schedule:
     # Runs hourly; daily_gate.py uploads exactly 5/day, at least 165 min apart.

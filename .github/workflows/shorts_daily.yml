@@ -1,5 +1,8 @@
 name: Shorts Upload (Daily)
 
+# Scheduler note: re-touched after the 2026-12-01 repo rename so GitHub
+# re-registers the cron on the default branch.
+
 # Reliable Shorts pipeline: algorithmic gradient visuals + edge-tts + YouTube API.
 # Uses no image APIs; if the script library runs dry it writes fresh scripts via
 # the no-key Pollinations fallback (one 45s-spaced call per 5 shorts).
