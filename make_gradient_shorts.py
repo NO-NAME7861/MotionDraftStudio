@@ -30,7 +30,9 @@ OUT.mkdir(exist_ok=True)
 
 W, H, FPS = 1080, 1920, 30
 VOICE = os.environ.get("TTS_VOICE", "en-IN-NeerjaExpressiveNeural")
-RATE = os.environ.get("TTS_RATE", "150%")  # 250 WPM narration speed
+RATE = os.environ.get("TTS_RATE", "+150%")  # 250 WPM narration speed
+if RATE and RATE[0] not in "+-":
+    RATE = "+" + RATE  # edge-tts requires an explicit sign, e.g. +150%
 PER_RUN = int(os.environ.get("SHORTS_PER_RUN", "5"))
 DAILY_LIMIT = int(os.environ.get("SHORTS_DAILY_LIMIT", "5"))
 N_IMAGES = 10
@@ -325,6 +327,22 @@ def build_short(short):
     return out
 
 
+def recent_upload_titles(yt, limit=50):
+    """Normalized titles of the channel's most recent uploads (duplicate guard)."""
+    try:
+        ch = yt.channels().list(part="contentDetails", mine=True).execute()
+        pl = ch["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+        items = yt.playlistItems().list(
+            part="snippet", playlistId=pl, maxResults=limit).execute().get("items", [])
+        return {
+            (i["snippet"].get("title") or "").replace("#Shorts", "").strip().lower()
+            for i in items
+        }
+    except Exception as e:
+        log("duplicate-title check skipped:", e)
+        return set()
+
+
 def upload_short(path, short):
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
@@ -334,6 +352,13 @@ def upload_short(path, short):
         str(ROOT / "token.json"),
         ["https://www.googleapis.com/auth/youtube.upload", "https://www.googleapis.com/auth/youtube"])
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+
+    existing = recent_upload_titles(yt)
+    key = short["title"].replace("#Shorts", "").strip().lower()
+    if key in existing:
+        log(f"[skip] already on channel: {short['title']}")
+        return None
+
     desc = (
         f"{short['title'].replace(' #Shorts', '')}\n\n"
         f"Anime-style story short in Hindi.\n\n{DISCLOSURE}\n\n"
@@ -415,7 +440,14 @@ def main():
         log(f"=== {short['id']} ===")
         path = build_short(short)
         if not dry:
-            upload_short(path, short)
+            vid = upload_short(path, short)
+            if vid is None:
+                # Duplicate guard: mark it done locally so we never retry it.
+                done.add(short["id"])
+                state["done"] = sorted(done)
+                state["next"] = len(done)
+                save_state(state)
+                continue
             done.add(short["id"])
             state["done"] = sorted(done)
             state["next"] = len(done)

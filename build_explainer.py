@@ -309,10 +309,9 @@ def main():
         import quota_ledger
         if not quota_ledger.can_upload(1):
             log("YouTube quota ledger: " + quota_ledger.summary())
-            sys.exit("quota exhausted for today - generation skipped, will retry next run "
-                     "(upload costs 1600 units of the 10k/day project quota)")
-    except SystemExit:
-        raise
+            log("quota exhausted for today - generation skipped, will retry next run "
+                "(upload costs 1600 units of the 10k/day project quota)")
+            return 0
     except Exception as e:
         log("quota pre-check skipped:", e)
     total = TARGET_PARTS
