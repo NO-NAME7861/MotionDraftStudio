@@ -38,7 +38,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  quota-gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check YouTube quota
+        id: check
+        run: |
+          if python3 -c "import quota_ledger, sys; sys.exit(0 if quota_ledger.can_upload(1) else 1)"; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            python3 -c "import quota_ledger; print('quota exhausted:', quota_ledger.summary())"
+          fi
+
   transmigrate-explainer:
+    needs: quota-gate
+    if: needs.quota-gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 900
 
@@ -74,6 +92,7 @@ jobs:
           fi
 
       - name: Build and upload Transmigration explainer
+        id: build
         env:
           TTS_VOICE: "en-IN-NeerjaExpressiveNeural"
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -89,9 +108,23 @@ jobs:
           WORDS_PER_PART: 6000
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
-        run: python build_explainer.py
+        run: |
+          set -o pipefail
+          python build_explainer.py | tee build.log
+
+      - name: Verify upload
+        id: verify
+        if: success()
+        run: |
+          if grep -q '^EXPLAINER_URL=https://youtu.be/' build.log; then
+            echo "uploaded=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "uploaded=false" >> "$GITHUB_OUTPUT"
+            echo "no upload happened - state will not advance"
+          fi
 
       - name: Save Transmigration state
+        if: success() && steps.verify.outputs.uploaded == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

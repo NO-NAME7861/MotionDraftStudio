@@ -438,6 +438,15 @@ def youtube_upload(ep, mp4, thumbnail):
     creds = Credentials.from_authorized_user_file(str(TOKEN_PATH), SCOPES)
     yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
 
+    try:
+        import quota_ledger
+        if not quota_ledger.can_upload(1):
+            log("quota exhausted - upload skipped; state will not advance")
+            log("quota ledger: " + quota_ledger.summary())
+            return None
+    except Exception as e:
+        log("quota pre-check skipped:", e)
+
     default_desc = ep["description"].rstrip()
     footer = (
         "\n\n- Motion Draft Studio\n\n"
@@ -625,6 +634,9 @@ def main():
         return
 
     vid = youtube_upload(ep, out_mp4, thumb)
+    if not vid:
+        log("no upload happened - leaving the episode for the next slot")
+        return
     track = (row.get("track") or STYLE or "japanese").strip().lower()
     add_to_playlist(vid, track)
     try:
