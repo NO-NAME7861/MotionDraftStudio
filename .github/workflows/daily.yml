@@ -71,6 +71,7 @@ jobs:
 
       - name: Install system deps
         if: steps.gate.outputs.run == 'true'
+        timeout-minutes: 15
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation fonts-indic fontconfig
