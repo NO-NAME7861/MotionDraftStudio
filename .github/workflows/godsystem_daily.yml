@@ -111,8 +111,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           python advance_state.py
-          git add state/episodes_godsystem.json state/quota_ledger.json
-          git diff --cached --quiet || (git commit -m "chore: advance god-system state" && git pull --rebase origin main && git push origin HEAD:main)
+          python save_state.py --push state/episodes_godsystem.json state/quota_ledger.json
 
       - name: Upload work artifacts
         if: always()

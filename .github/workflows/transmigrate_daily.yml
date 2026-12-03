@@ -111,8 +111,7 @@ jobs:
           open(p, 'w', encoding='utf-8').write(json.dumps(s, indent=2))
           print('state ->', s)
           "
-          git add state/episodes_transmigrate.json state/quota_ledger.json
-          git diff --cached --quiet || (git commit -m "chore: advance transmigration state" && git pull --rebase origin main && git push origin HEAD:main)
+          python save_state.py --push state/episodes_transmigrate.json state/quota_ledger.json
 
       - name: Upload work artifacts
         if: always()
