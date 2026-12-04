@@ -85,8 +85,12 @@ def _call_llm_once(model, system_prompt, user_prompt):
     start, end = content.find("{"), content.rfind("}")
     return json.loads(content[start:end + 1])
 
+POLLINATIONS_IMAGE_MODELS = [m.strip() for m in os.environ.get(
+    "POLLINATIONS_IMAGE_MODELS", "flux,openai-fast,stable-diffusion").split(",") if m.strip()]
+
+
 def cf_image(prompt, dest, seed):
-    """CF FLUX -> Pollinations fallback -> synthetic gradient."""
+    """CF FLUX -> Pollinations (rotated free models) -> synthetic gradient."""
     if CF_ID and CF_TOKEN:
         try:
             payload = json.dumps({"prompt": prompt}).encode()
@@ -105,18 +109,19 @@ def cf_image(prompt, dest, seed):
                 return True
         except Exception as e:
             log(f"cf fail: {str(e)[:60]}")
-    try:
-        url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
-               + f"?width={W}&height={H}&nologo=true&seed={seed}")
-        req2 = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req2, timeout=120) as r:
-            data = r.read()
-        if len(data) > 15000:
-            Path(dest).write_bytes(data)
-            log(f"[ok-p] pollinations {Path(dest).name}")
-            return True
-    except Exception as e:
-        log(f"pollinations fail: {str(e)[:60]}")
+    for _m in POLLINATIONS_IMAGE_MODELS:
+        try:
+            url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
+                   + f"?width={W}&height={H}&nologo=true&seed={seed}&model={_m}")
+            req2 = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req2, timeout=120) as r:
+                data = r.read()
+            if len(data) > 15000:
+                Path(dest).write_bytes(data)
+                log(f"[ok-p:{_m}] image {Path(dest).name}")
+                return True
+        except Exception as e:
+            log(f"pollinations {_m} fail: {str(e)[:60]}")
     return False
 
 def make_synthetic_image(dest, idx):
