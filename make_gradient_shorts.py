@@ -385,6 +385,20 @@ def upload_short(path, short):
         if status:
             log(f"  upload {int(status.progress() * 100)}%")
     log(f"[uploaded] {resp['id']} - https://youtu.be/{resp['id']}")
+    # Custom thumbnail: first frame of the short as a JPEG via YouTube API
+    try:
+        import subprocess as _sp
+        import tempfile as _tf
+        with _tf.TemporaryDirectory() as _td:
+            _tp = Path(_td) / "thumb.jpg"
+            _r = _sp.run(["ffmpeg", "-y", "-i", str(path), "-frames:v", "1", "-q:v", "3", str(_tp)],
+                         capture_output=True, text=True)
+            if _r.returncode == 0 and _tp.exists() and _tp.stat().st_size > 1000:
+                media_t = MediaFileUpload(str(_tp), chunksize=16 * 1024 * 1024, resumable=True)
+                yt.thumbnails().set(videoId=resp["id"], media_body=media_t).execute()
+                log(f"[thumb] set on {resp['id']}")
+    except Exception as e:
+        log(f"[thumb] failed: {str(e)[:120]}")
     return resp["id"]
 
 

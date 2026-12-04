@@ -28,6 +28,11 @@ on:
         required: false
         default: false
         type: boolean
+      burst:
+        description: "Manual burst mode: override daily cap (e.g. for a 10-short batch)"
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -76,6 +81,7 @@ jobs:
         env:
           TTS_VOICE: "en-IN-NeerjaExpressiveNeural"
           SHORTS_PER_RUN: ${{ inputs.count || '5' }}
+          SHORTS_DAILY_LIMIT: ${{ inputs.burst == true && '50' || '5' }}
         run: |
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python make_gradient_shorts.py --dry-run
