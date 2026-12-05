@@ -2,7 +2,7 @@
 build_explainer.py - Anime novel EXPLAINER episodes.
 
 Targets ~2-hour episodes for the Re:Zero / Solo Leveling series.
-Each episode = 4 parts, each part ~4,500 words (Devanagari Hindi + English mix),
+Each episode = 4 parts, each part ~4,500 words (Roman Hindi + English mix),
 all concatenated into one full-length explainer video.
 
 Run: EPISODE_ID=R001 python build_explainer.py
@@ -88,10 +88,22 @@ def _call_llm_once(model, system_prompt, user_prompt):
 POLLINATIONS_IMAGE_MODELS = [m.strip() for m in os.environ.get(
     "POLLINATIONS_IMAGE_MODELS", "flux,openai-fast,stable-diffusion").split(",") if m.strip()]
 
+# Once a provider answers 401/402/403 there is no point retrying it for every
+# image: it turns a 30-image build into a 45-minute wait. Disable it for the
+# rest of this run and fall through to the synthetic gradient.
+_DEAD_IMAGE_SOURCES = set()
+
+
+def _disable_source(name, err):
+    code = getattr(err, "code", None)
+    if code in (401, 402, 403):
+        _DEAD_IMAGE_SOURCES.add(name)
+        log(f"{name} disabled for this run (HTTP {code})")
+
 
 def cf_image(prompt, dest, seed):
     """CF FLUX -> Pollinations (rotated free models) -> synthetic gradient."""
-    if CF_ID and CF_TOKEN:
+    if CF_ID and CF_TOKEN and "cf" not in _DEAD_IMAGE_SOURCES:
         try:
             payload = json.dumps({"prompt": prompt}).encode()
             req = urllib.request.Request(
@@ -109,7 +121,10 @@ def cf_image(prompt, dest, seed):
                 return True
         except Exception as e:
             log(f"cf fail: {str(e)[:60]}")
+            _disable_source("cf", e)
     for _m in POLLINATIONS_IMAGE_MODELS:
+        if _m in _DEAD_IMAGE_SOURCES:
+            continue
         try:
             url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
                    + f"?width={W}&height={H}&nologo=true&seed={seed}&model={_m}")
@@ -122,6 +137,7 @@ def cf_image(prompt, dest, seed):
                 return True
         except Exception as e:
             log(f"pollinations {_m} fail: {str(e)[:60]}")
+            _disable_source(_m, e)
     return False
 
 def make_synthetic_image(dest, idx):
@@ -142,7 +158,7 @@ def make_synthetic_image(dest, idx):
 def call_part(part_idx: int, total_parts: int, row: dict) -> str:
     sys_prompt = (
         "You are a veteran YouTube scriptwriter in the style of Deniz / Shey Anime recaps, targeting Indian audiences. "
-        f"You write {SERIES} deep-arc explainers in Devanagari Hindi + English mix. Every sentence pulls the viewer forward. "
+        f"You write {SERIES} deep-arc explainers in Roman Hindi (Latin script) + English mix. Every sentence pulls the viewer forward. "
         "You never copyright-quote scenes verbatim; you explain, dramatize, and analyse. "
         "Write ONLY JSON line with key 'narration'. No markdown, no extra commentary."
     )
@@ -150,15 +166,15 @@ def call_part(part_idx: int, total_parts: int, row: dict) -> str:
     user_prompt = f"""Write PART {part_idx} of {total_parts} of a roughly {approx_hours}-hour long explanation of "{row['topic']}".
 
 Structure of remaining video:
-  Part 1: Hook ΓÇö the curling facts about the arc. Skip nothing. Add suspense AND stakes.
-  Part 2: The cast ΓÇö every named character, their role, their wound.
+  Part 1: Hook — the curling facts about the arc. Skip nothing. Add suspense AND stakes.
+  Part 2: The cast — every named character, their role, their wound.
   Part 3-{total_parts - 1}: Beat-by-beat retelling of the arc's chronology with commentary. In-between lines that break the fourth wall.
   Part {total_parts}: The author's message & a grin-worthy conclusion. End with the moral, explicitly and clearly.
 
 Requirements:
 - ~{APPROX_WORDS_PER_PART} words. ABSOLUTE MINIMUM {int(APPROX_WORDS_PER_PART * 0.85)} words. Do not write less.
-- Devanagari Hindi + English technical words (like 'death loop', 'witch', 'temporal freeze', 'decision-fatigued').
-- No double quotes or backslashes inside text ΓÇö use Hindi quotes πÇî πÇì or single quotes.
+- Roman Hindi (Latin script) + English technical words (like 'death loop', 'witch', 'temporal freeze', 'decision-fatigued'). Do NOT use Devanagari script.
+- No double quotes or backslashes inside text — use Hindi quotes “ ” or single quotes.
 - Keep building the story; reference Part 1's hook but do NOT repeat content from previous parts.
 - Natural spoken pace: long monologues by the narrator, with line-break-separated "commentary".
 - End with a specific cliffhanger line unless this is the final part (then end with the moral).
@@ -291,7 +307,7 @@ def make_segment(img, seg, d, zoom_in):
 
 def mix_bgm(audio):
     if not BGM.exists():
-        log("BGM missing ΓÇö plain narration")
+        log("BGM missing — plain narration")
         return audio
     dur = media_duration(audio)
     mixed = WORK / "narration_mix.mp3"
@@ -320,21 +336,34 @@ def main():
     except Exception as e:
         log("quota pre-check skipped:", e)
     total = TARGET_PARTS
-    if SKIP_LLM and SALVAGE_FILE:
+    txt = WORK / "narration.txt"
+    resume = os.environ.get("EXPLAINER_RESUME", "0") == "1"
+    narration = ""
+    if resume and txt.exists():
+        candidate = txt.read_text(encoding="utf-8")
+        if len(candidate.split()) >= 500:
+            narration = candidate
+            log(f"RESUME mode: reusing {len(narration.split())} words from {txt}")
+        else:
+            log("RESUME requested but narration.txt is too small - regenerating")
+    if not narration and SKIP_LLM and SALVAGE_FILE:
         narration = Path(SALVAGE_FILE).read_text(encoding="utf-8")
-        txt = WORK / "narration.txt"
         txt.write_text(narration, encoding="utf-8")
         log(f"SALVAGE mode: {len(narration.split())} words from {SALVAGE_FILE}")
-    else:
+    elif not narration:
         if not OPENROUTER_API_KEY:
             log("OPENROUTER_API_KEY not set - relying on Gemini/Pollinations fallback")
         parts = []
         for i in range(1, total + 1):
             parts.append(call_part(i, total, row))
         narration = "\n\n".join(p.strip() for p in parts)
-        txt = WORK / "narration.txt"
         txt.write_text(narration, encoding="utf-8")
         log(f"TOTAL narration: {len(narration.split())} words (target ~{APPROX_WORDS_PER_PART*total})")
+
+    dev_chars = sum(1 for c in narration if '\u0900' <= c <= '\u097f')
+    if dev_chars > len(narration) * 0.02:
+        log(f"WARNING: {dev_chars} Devanagari chars in narration - "
+            f"TTS shim will switch en-IN-Neerja -> hi-IN-SwaraNeural")
 
     seed0 = random.randint(1000, 999999)
     image_paths = []
@@ -344,6 +373,9 @@ def main():
                  else "japanese 2D anime style, dark dramatic tone, cinematic")
     for i in range(N_IMAGES):
         dest = WORK / f"img_{i:02d}.png"
+        if resume and dest.exists() and dest.stat().st_size > 5000:
+            image_paths.append(dest)
+            continue
         prompt = f"{SERIES}: {row['topic'][:120]} scene {i+1}, {art_style}, no text"
         if cf_image(prompt, dest, seed0 + i):
             image_paths.append(dest)
@@ -380,7 +412,7 @@ def main():
 
     # No subtitle burn-in; captions can be added in Studio later.
     # Motion graphics: light-streak sweep, drifting sigil ring, rising chevrons,
-    # letterbox bars, film grain ΓÇö same style as the viral T-series teasers.
+    # letterbox bars, film grain — same style as the viral T-series teasers.
     out_mp4 = OUT / f"explainer_{EPISODE_ID}.mp4"
     try:
         from make_teasers import make_streak, make_ring, make_chevrons
@@ -447,7 +479,7 @@ def main():
     else:
         title = f"{SERIES} Explained - {row['arc']} | Complete Arc Hindi Recap by Motion-Draft Studio"
     title = title[:100]
-    desc = (f"{SERIES} explained in Hindi ΓÇö Arc: {row['arc']}\n\n"
+    desc = (f"{SERIES} explained in Hindi — Arc: {row['arc']}\n\n"
             "Deep recap: every character, every decision, every twist.\n\n"
             "ΓÜá∩╕Å This video features AI-generated visuals and AI narration.\n\n"
             "Subscribe for weekly anime + novel explainers: https://www.youtube.com/@MotionDraftStudio\n\n"

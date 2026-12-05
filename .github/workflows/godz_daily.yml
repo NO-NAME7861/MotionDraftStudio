@@ -120,7 +120,18 @@ jobs:
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
         run: |
           set -o pipefail
-          python build_explainer.py | tee build.log
+          for attempt in 1 2 3; do
+            echo "=== build attempt $attempt/3 ==="
+            if [ "$attempt" -gt 1 ]; then
+              export EXPLAINER_RESUME=1
+              sleep 90
+            fi
+            if python build_explainer.py | tee build.log; then
+              exit 0
+            fi
+            echo "=== attempt $attempt failed ==="
+          done
+          exit 1
 
       - name: Verify upload
         id: verify
