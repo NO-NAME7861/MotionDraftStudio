@@ -481,7 +481,10 @@ def main():
     title = title[:100]
     desc = (f"{SERIES} explained in Hindi — Arc: {row['arc']}\n\n"
             "Deep recap: every character, every decision, every twist.\n\n"
-            "ΓÜá∩╕Å This video features AI-generated visuals and AI narration.\n\n"
+            "NOTE: This video features AI-generated visuals and AI narration.\n\n"
+            "Recommended reads (affiliate):\n"
+            "  * RE:ZERO - Re:Zero Light Novel Volume 1 - https://www.amazon.com/?tag=motiondraft-20\n"
+            "  * Solo Leveling - Vol 1 - https://www.amazon.com/?tag=motiondraft-20\n\n"
             "Subscribe for weekly anime + novel explainers: https://www.youtube.com/@MotionDraftStudio\n\n"
             f"#{SERIES.replace(' ', '').replace(':', '')} #MotionDraftStudio #HindiAnimeRecap")
     tags = list(dict.fromkeys([SERIES.lower(), SERIES.lower() + " explained",
