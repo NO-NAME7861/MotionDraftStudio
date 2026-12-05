@@ -28,7 +28,7 @@ import time
 
 MIN_SEC_PER_WORD = 0.20  # faster than ~5 words/sec = not real speech
 EDGE_RETRIES = int(os.environ.get("EDGE_TTS_RETRIES", "4"))
-GTTS_RETRIES = int(os.environ.get("GTTS_RETRIES", "6"))
+GTTS_RETRIES = int(os.environ.get("GTTS_RETRIES", "4"))
 GTTS_TLDS = [t.strip() for t in os.environ.get(
     "GTTS_TLDS", "co.in,com,co.uk,com.au,ca,ie").split(",") if t.strip()]
 DEFAULT_VOICE = "en-IN-NeerjaExpressiveNeural"
@@ -116,7 +116,7 @@ def gtts_fallback(args, lang):
                     raise RuntimeError("bad audio response")
                 break
             except Exception as e:
-                wait = min(60, 5 * (2 ** attempt))
+                wait = min(30, 5 * (2 ** attempt))
                 print(f"  attempt {attempt+1}/{GTTS_RETRIES} tld={tld} fail: "
                       f"{str(e)[:90]} (wait {wait}s)", flush=True)
                 if attempt + 1 < GTTS_RETRIES:

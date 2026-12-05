@@ -61,6 +61,15 @@ def load_episode():
     if not EPISODE_ID:
         log("no episode id left in this series - nothing to build")
         return None
+    state_guess = Path("state") / (Path(EPISODES_CSV).stem + ".json")
+    if state_guess.exists():
+        try:
+            st = json.loads(state_guess.read_text(encoding="utf-8"))
+            if EPISODE_ID in st.get("done", []):
+                log(f"{EPISODE_ID} already uploaded (in {state_guess}) - skipping duplicate")
+                return None
+        except Exception as e:
+            log(f"state guard skipped: {str(e)[:80]}")
     for row in csv.DictReader(open(EPISODES_CSV, encoding="utf-8")):
         if row["id"] == EPISODE_ID:
             return row
