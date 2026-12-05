@@ -29,6 +29,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: youtube-upload-queue
+  cancel-in-progress: false
+
 jobs:
   pills-explainer:
     runs-on: ubuntu-latest
