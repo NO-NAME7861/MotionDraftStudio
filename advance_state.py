@@ -34,7 +34,7 @@ if ep not in done:
     done.append(ep)
 
 idx = ids.index(ep)
-state["next_id"] = ids[idx + 1] if idx + 1 < len(ids) else ep
+state["next_id"] = ids[idx + 1] if idx + 1 < len(ids) else ""
 
 state_path.parent.mkdir(parents=True, exist_ok=True)
 state_path.write_text(json.dumps(state, indent=2), encoding="utf-8")

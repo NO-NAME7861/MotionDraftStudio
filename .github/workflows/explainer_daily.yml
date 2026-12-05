@@ -83,28 +83,28 @@ jobs:
           done
           exit 1
 
+      - name: Verify upload
+        id: verify
+        if: success()
+        run: |
+          if grep -q '^EXPLAINER_URL=https://youtu.be/' build.log; then
+            echo "uploaded=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "uploaded=false" >> "$GITHUB_OUTPUT"
+            echo "no upload happened - state will not advance"
+          fi
+
       - name: Save Re:Zero state
+        if: success() && steps.verify.outputs.uploaded == 'true'
+        env:
+          EPISODE_ID: ${{ steps.next_ep.outputs.id }}
+          EPISODES_CSV: episodes_rezero.csv
+          STATE_FILE: state/episodes_rezero.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          mkdir -p state
-          python -c "
-          import json, os
-          ep = '${{ steps.next_ep.outputs.id }}'
-          p = 'state/episodes_rezero.json'
-          s = json.loads(open(p, encoding='utf-8').read()) if os.path.exists(p) else {'next_id': 'R001', 'done': []}
-          if ep not in s['done']:
-              s['done'].append(ep)
-          ids = ['R001','R002','R003','R004','R005','R006']
-          try:
-              s['next_id'] = ids[ids.index(ep) + 1]
-          except IndexError:
-              s['next_id'] = 'R006'  # last
-          open(p, 'w', encoding='utf-8').write(json.dumps(s, indent=2))
-          print('state ->', s)
-          "
-          git add state/episodes_rezero.json state/quota_ledger.json
-          git diff --cached --quiet || (git commit -m "chore: advance rezero state" && git pull --rebase origin main && git push origin HEAD:main)
+          python advance_state.py
+          python save_state.py --push state/episodes_rezero.json state/quota_ledger.json
 
       - name: Upload work artifacts
         if: always()

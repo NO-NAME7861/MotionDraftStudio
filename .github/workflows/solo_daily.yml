@@ -1,9 +1,8 @@
 name: Solo Explainer Series (Daily)
 
 on:
-  schedule:
-    # Daily 04:30 UTC = 09:30 PKT — different window to spread LLM load
-    - cron: "30 4 * * *"
+  # Series complete (S001-S006 uploaded). Schedule disabled to avoid duplicate
+  # uploads; use workflow_dispatch only if a new episode row is added.
   workflow_dispatch:
     inputs:
       episode_id:
@@ -101,28 +100,28 @@ jobs:
           done
           exit 1
 
+      - name: Verify upload
+        id: verify
+        if: success()
+        run: |
+          if grep -q '^EXPLAINER_URL=https://youtu.be/' build.log; then
+            echo "uploaded=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "uploaded=false" >> "$GITHUB_OUTPUT"
+            echo "no upload happened - state will not advance"
+          fi
+
       - name: Save Solo state
+        if: success() && steps.verify.outputs.uploaded == 'true'
+        env:
+          EPISODE_ID: ${{ steps.next_ep.outputs.id }}
+          EPISODES_CSV: episodes_solo.csv
+          STATE_FILE: state/episodes_solo.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          mkdir -p state
-          python -c "
-          import json, os
-          ep = '${{ steps.next_ep.outputs.id }}'
-          p = 'state/episodes_solo.json'
-          s = json.loads(open(p, encoding='utf-8').read()) if os.path.exists(p) else {'next_id': 'S001', 'done': []}
-          if ep not in s['done']:
-              s['done'].append(ep)
-          ids = ['S001','S002','S003','S004','S005','S006']
-          try:
-              s['next_id'] = ids[ids.index(ep) + 1]
-          except IndexError:
-              s['next_id'] = 'S006'
-          open(p, 'w', encoding='utf-8').write(json.dumps(s, indent=2))
-          print('state ->', s)
-          "
-          git add state/episodes_solo.json
-          git diff --cached --quiet || (git commit -m "chore: advance solo state" && git pull --rebase origin main && git push origin HEAD:main)
+          python advance_state.py
+          python save_state.py --push state/episodes_solo.json state/quota_ledger.json
 
       - name: Upload work artifacts
         if: always()

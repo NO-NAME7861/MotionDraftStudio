@@ -58,10 +58,14 @@ def log(*a):
 
 def load_episode():
     import csv
+    if not EPISODE_ID:
+        log("no episode id left in this series - nothing to build")
+        return None
     for row in csv.DictReader(open(EPISODES_CSV, encoding="utf-8")):
         if row["id"] == EPISODE_ID:
             return row
-    sys.exit(f"EPISODE_ID {EPISODE_ID} not found in {EPISODES_CSV}")
+    log(f"EPISODE_ID {EPISODE_ID} not found in {EPISODES_CSV} - series complete?")
+    return None
 
 def _call_llm_once(model, system_prompt, user_prompt):
     payload = json.dumps({
@@ -326,6 +330,8 @@ def mix_bgm(audio):
 
 def main():
     row = load_episode()
+    if row is None:
+        return 0
     try:
         import quota_ledger
         if not quota_ledger.can_upload(1):
