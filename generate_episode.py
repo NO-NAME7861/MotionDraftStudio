@@ -331,20 +331,18 @@ def _pollinations_image(prompt, dest, seed):
     return True
 
 def gen_image(prompt, dest, seed):
-    """CF FLUX first (if env has creds), Pollinations second (fast fail), else False.
-    Backoff removed: Pollinations is currently 402/503-dead and CF 429s are daily-quota errors -
-    neither is fixed by sleeping. The caller fills missing images with synthetic gradients."""
-    if CF_ACCOUNT_ID and CF_API_TOKEN:
-        try:
-            _cf_image(prompt, dest, seed)
-            return True
-        except Exception as e:
-            log(f"cf failed: {str(e)[:80]}")
+    """One image: Cloudflare FLUX -> free Pollinations (paced) -> named models.
+
+    Delegates to build_explainer.cf_image so both long-video pipelines share the
+    same rate-limit pacing, retries and image validation. Returns False when no
+    source worked; the caller then fills with synthetic gradients.
+    """
     try:
-        _pollinations_image(prompt, dest, seed)
-        return True
+        from build_explainer import cf_image as _shared_image
+        if _shared_image(prompt, dest, seed):
+            return True
     except Exception as e:
-        log(f"pollinations failed: {str(e)[:60]}")
+        log(f"shared image pipeline failed: {str(e)[:100]}")
     return False
 
 # ---------------------------------------------------------------- 3. voice
@@ -629,6 +627,26 @@ def main():
 
     out_mp4 = WORK / f"episode_{row['id']}.mp4"
     build_video(image_paths, mp3, srt, out_mp4, thumb)
+
+    # QA gate: refuse to upload static/noise frames (the old gradient + noise
+    # fallback produced TV-static long videos).
+    try:
+        from build_explainer import frame_noise_score, media_duration
+        dur = media_duration(out_mp4)
+        worst = 0.0
+        for frac in (0.2, 0.5, 0.8):
+            qa = WORK / f"qa_{int(frac * 100)}.png"
+            subprocess.run(["ffmpeg", "-y", "-ss", f"{dur * frac:.2f}", "-i", str(out_mp4),
+                            "-frames:v", "1", str(qa)],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            worst = max(worst, frame_noise_score(qa))
+        log(f"QA noise score: {worst:.1f}")
+        if worst > 20:
+            sys.exit(f"render QA failed: static/noise frames (score {worst:.1f}) - not uploading")
+    except SystemExit:
+        raise
+    except Exception as e:
+        log(f"QA gate skipped: {str(e)[:100]}")
 
     if DRY_RUN or not UPLOAD:
         log("DRY_RUN/UPLOAD=0 - skipping upload. Video at:", out_mp4)
