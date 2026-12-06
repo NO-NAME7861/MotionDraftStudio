@@ -7,9 +7,10 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 concurrency:
-  group: youtube-upload-queue
+  group: health-check
   cancel-in-progress: false
 
 jobs:
@@ -32,6 +33,11 @@ jobs:
 
       - name: Install Python deps
         run: pip install -r requirements.txt
+
+      - name: Decode YouTube token
+        run: |
+          echo "${{ secrets.YOUTUBE_TOKEN_JSON }}" | base64 -d > token.json
+          test -s token.json && echo "token.json OK"
 
       - name: Run health check
         id: health

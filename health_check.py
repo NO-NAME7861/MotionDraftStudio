@@ -31,29 +31,48 @@ results = {}
 
 
 def check_token():
-    ok = TOKEN_PATH.exists() and TOKEN_PATH.stat().st_size > 10
-    results["token"] = {"ok": ok, "detail": "token.json present" if ok else "token.json MISSING/empty"}
-    return ok
+    if not TOKEN_PATH.exists() or TOKEN_PATH.stat().st_size <= 10:
+        results["token"] = {"ok": False, "detail": "token.json MISSING/empty"}
+        return False
+    try:
+        from google.oauth2.credentials import Credentials
+        from googleapiclient.discovery import build
+
+        scopes = ["https://www.googleapis.com/auth/youtube.upload",
+                  "https://www.googleapis.com/auth/youtube"]
+        creds = Credentials.from_authorized_user_file(str(TOKEN_PATH), scopes)
+        yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+        r = yt.channels().list(part="id", mine=True).execute()
+        ok = bool(r.get("items"))
+        results["token"] = {
+            "ok": ok,
+            "detail": "token valid (YouTube API ok)" if ok else "token loaded but no channel returned",
+        }
+        return ok
+    except Exception as e:
+        results["token"] = {"ok": False, "detail": f"token invalid/expired: {str(e)[:140]}"}
+        return False
 
 
 def check_llm():
     ok = False
     detail = "no provider reachable"
+    sys_prompt = "You are a trend researcher for an anime recap channel."
+    user_prompt = ('Suggest ONE trending episode topic for the next video. '
+                   'Return ONLY JSON: {"topic": "...", "moral": "..."}')
     try:
         from llm_fallback import call_pollinations, gemini_available, call_gemini
         if gemini_available():
-            topic, moral = call_gemini(
-                "You are a trend researcher for anime recap channel.",
-                "Suggest ONE trending episode topic for the next video. "
-                "Return ONLY JSON: {\"topic\": \"...\", \"moral\": \"...\"}",
-                temperature=0.8, max_tokens=500)
-            ok, detail = True, "gemini"
-        else:
-            ep = call_pollinations(
-                "You are a trend researcher for anime recap channel. "
-                "Suggest ONE trending episode topic. Return ONLY JSON: {\"topic\": \"...\", \"moral\": \"...\"}",
-                temperature=0.7, max_tokens=300)
-            ok, detail = True, "pollinations"
+            try:
+                topic, moral = call_gemini(
+                    sys_prompt, user_prompt, temperature=0.8, max_tokens=500)
+                results["llm"] = {"ok": True, "provider": "gemini"}
+                return True
+            except Exception as e:
+                detail = f"gemini failed: {str(e)[:90]}; trying pollinations"
+        ep = call_pollinations(
+            sys_prompt, user_prompt, temperature=0.7, max_tokens=300)
+        ok, detail = True, "pollinations"
     except Exception as e:
         ok, detail = False, str(e)[:150]
     results["llm"] = {"ok": ok, "provider": detail}
@@ -113,8 +132,10 @@ def main():
     results["tts"]["ok"] = t_ts_ok
     results["image"]["ok"] = i_ok
 
-    healthy = t_ok and l_ok and t_ts_ok and i_ok
+    healthy = t_ok and l_ok and t_ts_ok
     out = {"healthy": bool(healthy), "checks": results}
+    if not i_ok:
+        out["warnings"] = ["image provider unavailable - synthetic gradient fallback will be used"]
     print(json.dumps(out, indent=2))
     return 0 if healthy else 1
 
