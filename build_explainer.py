@@ -477,7 +477,8 @@ def main():
 
     seed0 = random.randint(1000, 999999)
     image_paths = []
-    _sl = SERIES.lower()    art_style = ("chinese animation, xianxia fantasy, cinematic cel art, ancient throne room, dark dramatic tone"
+    _sl = SERIES.lower()
+    art_style = ("chinese animation, xianxia fantasy, cinematic cel art, ancient throne room, dark dramatic tone"
                  if any(k in _sl for k in ("betrayal", "chinese", "xianxia"))
                  else "japanese 2D anime style, dark dramatic tone, cinematic")
     # Distinct shot framings so 30+ images never look like the same picture.
