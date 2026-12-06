@@ -221,7 +221,7 @@ def make_gradient_image(dest, idx, scene):
     c0, c1, c2 = PALETTES[idx % len(PALETTES)]
     vf = (
         f"gradients=s={W}x{H}:nb_colors=3:c0={c0}:c1={c1}:c2={c2}:speed=0.08,"
-        f"noise=alls=12:allf=t,"
+        f"format=rgb24,"
         f"drawbox=x=0:y=0:w={W}:h={H}:color=black@0.0:t=fill,"
         f"vignette=PI/4.0"
     )
@@ -295,7 +295,7 @@ def build_short(short):
     bgm = ROOT / "assets" / "music" / "epic_ambient.mp3"
     audio_inputs = ["-i", str(mp3)]
     fc = (
-        f"[0:v]noise=alls=5:allf=t,vignette=PI/4.8,"
+        f"[0:v]format=yuv420p,noise=alls=1:allf=t,vignette=PI/4.8,"
         f"eq=brightness=0.03:saturation=1.2:contrast=1.08,format=yuv420p[v]"
     )
     if bgm.exists():

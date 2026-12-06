@@ -282,8 +282,9 @@ Moral: {row['moral']}"""
 # ---------------------------------------------------------------- 2. images
 
 def make_synthetic_image(dest, idx):
-    """Quota-proof fallback: FFmpeg-only moody xianxia gradient + noise, no network, no API.
-    Guarantees a full video even when CF Workers AI is 429-ing and Pollinations is down."""
+    """Quota-proof fallback: FFmpeg-only moody xianxia gradient, no network, no API.
+    Guarantees a full video even when CF Workers AI is 429-ing and Pollinations is down.
+    No ``noise`` filter: on 16-bit gradients it produces full-frame TV static."""
     palettes = [
         ("0x1a0f2e", "0x4a2c5a", "0xc94f32"),
         ("0x0f1d3d", "0x274060", "0x4a8f8f"),
@@ -293,7 +294,7 @@ def make_synthetic_image(dest, idx):
     ]
     c0, c1, c2 = palettes[idx % len(palettes)]
     vf = (f"gradients=s={W}x{H}:nb_colors=3:c0={c0}:c1={c1}:c2={c2}:speed=0.0,"
-          f"noise=alls=8:allf=t,vignette=PI/4.8")
+          f"format=rgb24,vignette=PI/4.8")
     r = subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", vf,
                         "-frames:v", "1", "-q:v", "2", str(dest)],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

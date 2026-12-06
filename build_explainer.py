@@ -140,6 +140,16 @@ def _free_limit_wait(err):
     return (int(m.group(1)) + 3) if m else int(POLLINATIONS_IMAGE_INTERVAL)
 
 
+def _valid_image(path):
+    """True when the bytes are a real, decodable image (not an HTML error page)."""
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            return im.width >= 512 and im.height >= 288
+    except Exception:
+        return False
+
+
 def pollinations_image(prompt, dest, seed, model=""):
     url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
            + f"?width={W}&height={H}&nologo=true&seed={seed}")
@@ -154,6 +164,9 @@ def pollinations_image(prompt, dest, seed, model=""):
             if len(data) < 15000:
                 raise RuntimeError(f"tiny image ({len(data)} bytes)")
             Path(dest).write_bytes(data)
+            if not _valid_image(dest):
+                Path(dest).unlink(missing_ok=True)
+                raise RuntimeError("downloaded file is not a decodable image")
             log(f"[ok-p:{model or 'free'}] image {Path(dest).name}")
             return True
         except Exception as e:
@@ -197,8 +210,11 @@ def cf_image(prompt, dest, seed):
             if img:
                 import base64
                 Path(dest).write_bytes(base64.b64decode(img))
-                log(f"[ok] image {Path(dest).name}")
-                return True
+                if _valid_image(dest):
+                    log(f"[ok] image {Path(dest).name}")
+                    return True
+                Path(dest).unlink(missing_ok=True)
+                log("cf returned an undecodable image")
         except Exception as e:
             log(f"cf fail: {str(e)[:60]}")
             _disable_source("cf", e)
@@ -213,7 +229,10 @@ def cf_image(prompt, dest, seed):
     return False
 
 def make_synthetic_image(dest, idx):
-    # High-contrast, vibrant palettes with subtle motion and film grain.
+    # Smooth cinematic gradient backdrop. DO NOT add the ffmpeg ``noise``
+    # filter here: gradients are rendered in 16-bit and a strength of 10 turns
+    # the whole frame into TV static (which is exactly how broken frames got
+    # into earlier uploads).
     palettes = [("0x0d1b2a", "0x1a3a5c", "0x7f004f"), ("0x1b140c", "0x3b4a0b", "0xd4a500"),
                 ("0x2c001e", "0x5a0a3d", "0xbc005a"), ("0x0f2027", "0x1e3a5f", "0x4d9656"),
                 ("0x0d1117", "0x2d1b4e", "0x8ca6a0"), ("0x141e30", "0x273b4e", "0x4d9656"),
@@ -221,11 +240,28 @@ def make_synthetic_image(dest, idx):
                 ("0x3a404d", "0x5a5a6e", "0xc5c5c5"), ("0x2d3436", "0x4f4f56", "0xdddddd"),
                 ("0x264653", "0x2a9d8f", "0xe9c46a"), ("0xf4a261", "0xe76f51", "0xffad4a")]
     c0, c1, c2 = palettes[idx % len(palettes)]
-    vf = f"gradients=s={W}x{H}:nb_colors=3:c0={c0}:c1={c1}:c2={c2}:speed=0.05,noise=alls=10:allf=t,vignette=PI/3.5"
+    vf = (f"gradients=s={W}x{H}:nb_colors=3:c0={c0}:c1={c1}:c2={c2}:speed=0.05,"
+          f"format=rgb24,vignette=PI/3.5")
     r = subprocess.run(["ffmpeg", "-y", "-f", "lavfi", "-i", vf,
                         "-frames:v", "1", "-q:v", "1", str(dest)],
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     return r.returncode == 0 and Path(dest).exists() and Path(dest).stat().st_size > 5000
+
+
+def frame_noise_score(path):
+    """High-frequency energy of a frame. Static/noise scores 40+, anime art <10."""
+    try:
+        from PIL import Image, ImageFilter
+        im = Image.open(path).convert("L")
+        if im.width > 480:
+            im = im.resize((480, max(1, int(480 * im.height / im.width))))
+        edges = im.filter(ImageFilter.Kernel(
+            (3, 3), [0, -1, 0, -1, 4, -1, 0, -1, 0], scale=1, offset=128))
+        data = list(edges.getdata())
+        return sum(abs(v - 128) for v in data) / max(1, len(data))
+    except Exception as exc:
+        log(f"frame QA skipped: {str(exc)[:80]}")
+        return 0.0
 
 def call_part(part_idx: int, total_parts: int, row: dict) -> str:
     sys_prompt = (
@@ -445,12 +481,33 @@ def main():
     art_style = ("chinese animation, xianxia fantasy, cinematic cel art, ancient throne room, dark dramatic tone"
                  if any(k in _sl for k in ("betrayal", "chinese", "xianxia"))
                  else "japanese 2D anime style, dark dramatic tone, cinematic")
+    # Distinct shot framings so 30+ images never look like the same picture.
+    shots = [
+        "wide establishing shot of the capital city at dusk, banners and spires",
+        "extreme close-up of the lead character's eyes, faint power glow",
+        "the protagonist standing alone in a ruined throne room, dust in the light",
+        "low-angle hero shot, cape and hair moving in the wind",
+        "two rivals facing each other across a rain-soaked stone courtyard",
+        "a crowded royal court, nobles whispering behind fans, gold and shadow",
+        "night battlefield, embers rising, silhouettes of an army",
+        "a hidden underground vault lit by lanterns, stacks of gold and scrolls",
+        "the villain on a high balcony, looking down at the city",
+        "a quiet kitchen scene, warm lamp light, a humble meal, bittersweet mood",
+        "flashback: a burning family estate, smoke and orange firelight",
+        "the hero kneeling in the rain, broken sword in hand",
+        "a vast library of ancient scrolls, one glowing forbidden book",
+        "market street at dawn, merchants, debt ledgers, hidden danger",
+        "dramatic duel, blade trails and shattered stone",
+        "final wide shot: a lone figure walking away from a burning palace",
+    ]
+    topic = re.sub(r"\s+", " ", row.get("topic", "")).strip()
     for i in range(N_IMAGES):
         dest = WORK / f"img_{i:02d}.png"
         if resume and dest.exists() and dest.stat().st_size > 5000:
             image_paths.append(dest)
             continue
-        prompt = f"{SERIES}: {row['topic'][:120]} scene {i+1}, {art_style}, no text"
+        shot = shots[i % len(shots)]
+        prompt = f"{SERIES} - {topic[:160]}. {shot}. {art_style}, no text, no watermark"
         if cf_image(prompt, dest, seed0 + i):
             image_paths.append(dest)
         elif make_synthetic_image(dest, i):
@@ -507,7 +564,7 @@ def main():
               f"[3:v]split=2[ch1][ch2];[ch1]scale=140:140[chevA];[ch2]scale=140:140[chevB];"
               f"[s2][chevA]overlay=x='34+26*sin(t*0.75)':y='{H}-mod(t*150,{H+260})':format=auto[s3];"
               f"[s3][chevB]overlay=x='{W-174}-26*sin(t*0.75)':y='{H}-mod(t*150+260,{H+260})':format=auto[s4];"
-              f"[s4]noise=alls=4:allf=t,vignette=PI/4.6,format=yuv420p[vout];"
+              f"[s4]format=yuv420p,noise=alls=1:allf=t,vignette=PI/4.6,format=yuv420p[vout];"
               f"[4:a]loudnorm[aout]")
         subprocess.run(["ffmpeg", "-y", "-i", str(concat),
                         "-stream_loop", "-1", "-i", str(streak),
@@ -528,6 +585,26 @@ def main():
                         "-c:a", "aac", "-b:a", "128k", "-shortest", str(out_mp4)],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     log("video ready:", out_mp4)
+
+    # QA gate: refuse to upload a frame that is static/noise. This is the exact
+    # failure that put TV-static visuals into earlier long videos.
+    try:
+        dur = media_duration(out_mp4)
+        scores = []
+        for frac in (0.2, 0.5, 0.8):
+            qa = WORK / f"qa_{int(frac * 100)}.png"
+            subprocess.run(["ffmpeg", "-y", "-ss", f"{dur * frac:.2f}", "-i", str(out_mp4),
+                            "-frames:v", "1", str(qa)],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            scores.append(frame_noise_score(qa))
+        worst = max(scores or [0.0])
+        log(f"QA noise scores: {[round(s, 1) for s in scores]}")
+        if worst > 20:
+            sys.exit(f"render QA failed: static/noise frames (score {worst:.1f} > 20) - not uploading")
+    except SystemExit:
+        raise
+    except Exception as exc:
+        log(f"QA gate skipped: {str(exc)[:100]}")
 
     # Upload
     from google.oauth2.credentials import Credentials

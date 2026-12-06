@@ -434,8 +434,8 @@ def build_teaser(t):
         f"[ch2]scale=150:150[chevB];"
         f"[s2][chevA]overlay=x='42+30*sin(t*0.8)':y='1024-mod(t*150,640)':format=auto[s3];"
         f"[s3][chevB]overlay=x='434-30*sin(t*0.8)':y='1024-mod(t*150+320,640)':format=auto[s4];"
-        # film grain + vignette, then force YouTube-friendly yuv420p
-        f"[s4]noise=alls=4:allf=t,vignette=PI/4.6,format=yuv420p[vout];"
+        # light grain + vignette, then force YouTube-friendly yuv420p
+        f"[s4]format=yuv420p,noise=alls=1:allf=t,vignette=PI/4.6,format=yuv420p[vout];"
         # audio: narration + BGM + sub-impact
         f"[4:a]volume=1.0[n];"
         f"[5:a]volume=0.28,afade=t=in:st=0:d=2,afade=t=out:st={max(0.0, dur-4):.2f}:d=4[b];"
