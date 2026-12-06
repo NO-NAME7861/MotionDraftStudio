@@ -477,8 +477,7 @@ def main():
 
     seed0 = random.randint(1000, 999999)
     image_paths = []
-    _sl = SERIES.lower()
-    art_style = ("chinese animation, xianxia fantasy, cinematic cel art, ancient throne room, dark dramatic tone"
+    _sl = SERIES.lower()    art_style = ("chinese animation, xianxia fantasy, cinematic cel art, ancient throne room, dark dramatic tone"
                  if any(k in _sl for k in ("betrayal", "chinese", "xianxia"))
                  else "japanese 2D anime style, dark dramatic tone, cinematic")
     # Distinct shot framings so 30+ images never look like the same picture.
@@ -501,7 +500,14 @@ def main():
         "final wide shot: a lone figure walking away from a burning palace",
     ]
     topic = re.sub(r"\s+", " ", row.get("topic", "")).strip()
-    for i in range(N_IMAGES):
+    # Scale shot count with the real narration length: one image per ~2.5 min,
+    # at least 24, capped at 90 (Pollinations free tier is 1 image / 45s).
+    forced = int(os.environ.get("N_IMAGES", "0") or 0)
+    est_seconds = len(narration.split()) * 0.427
+    per_image = float(os.environ.get("SECONDS_PER_IMAGE", "150"))
+    n_images = forced or max(24, min(90, round(est_seconds / per_image)))
+    log(f"images planned: {n_images} for ~{est_seconds / 60:.0f} min narration")
+    for i in range(n_images):
         dest = WORK / f"img_{i:02d}.png"
         if resume and dest.exists() and dest.stat().st_size > 5000:
             image_paths.append(dest)
