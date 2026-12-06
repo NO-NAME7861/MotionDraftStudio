@@ -101,9 +101,13 @@ def _call_llm_once(model, system_prompt, user_prompt):
 POLLINATIONS_IMAGE_MODELS = [m.strip() for m in os.environ.get(
     "POLLINATIONS_IMAGE_MODELS", "flux,openai-fast,stable-diffusion").split(",") if m.strip()]
 
-# Once a provider answers 401/402/403 there is no point retrying it for every
-# image: it turns a 30-image build into a 45-minute wait. Disable it for the
-# rest of this run and fall through to the synthetic gradient.
+# Pollinations' free tier is 1 image / 45s per IP. The no-model endpoint is
+# free; the named models return HTTP 402 unless an API key is configured.
+POLLINATIONS_IMAGE_INTERVAL = float(os.environ.get("POLLINATIONS_IMAGE_INTERVAL", "46"))
+_POLL_LAST = 0.0
+
+# Once a provider answers a permanent 401/402/403 there is no point retrying it
+# for every image. A FREE_LIMIT 402 is temporary and is retried instead.
 _DEAD_IMAGE_SOURCES = set()
 
 
@@ -114,8 +118,58 @@ def _disable_source(name, err):
         log(f"{name} disabled for this run (HTTP {code})")
 
 
+def _poll_wait():
+    global _POLL_LAST
+    wait = POLLINATIONS_IMAGE_INTERVAL - (time.time() - _POLL_LAST)
+    if wait > 0:
+        time.sleep(wait)
+    _POLL_LAST = time.time()
+
+
+def _free_limit_wait(err):
+    """Return seconds to wait for a Pollinations FREE_LIMIT 402, else None."""
+    if getattr(err, "code", None) != 402:
+        return None
+    try:
+        body = err.read().decode("utf-8", "ignore")
+    except Exception:
+        return None
+    if "FREE_LIMIT" not in body:
+        return None
+    m = re.search(r"Retry after (\d+)s", body)
+    return (int(m.group(1)) + 3) if m else int(POLLINATIONS_IMAGE_INTERVAL)
+
+
+def pollinations_image(prompt, dest, seed, model=""):
+    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
+           + f"?width={W}&height={H}&nologo=true&seed={seed}")
+    if model:
+        url += f"&model={model}"
+    for _attempt in range(3):
+        _poll_wait()
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=180) as r:
+                data = r.read()
+            if len(data) < 15000:
+                raise RuntimeError(f"tiny image ({len(data)} bytes)")
+            Path(dest).write_bytes(data)
+            log(f"[ok-p:{model or 'free'}] image {Path(dest).name}")
+            return True
+        except Exception as e:
+            wait = _free_limit_wait(e)
+            if wait is not None:
+                log(f"pollinations free limit - waiting {wait}s")
+                time.sleep(wait)
+                continue
+            log(f"pollinations {model or 'free'} fail: {str(e)[:70]}")
+            _disable_source(model or "pollinations", e)
+            return False
+    return False
+
+
 def cf_image(prompt, dest, seed):
-    """CF FLUX -> Pollinations (rotated free models) -> synthetic gradient."""
+    """CF FLUX -> Pollinations free (no model) -> named models -> synthetic."""
     if CF_ID and CF_TOKEN and "cf" not in _DEAD_IMAGE_SOURCES:
         try:
             payload = json.dumps({"prompt": prompt}).encode()
@@ -135,22 +189,14 @@ def cf_image(prompt, dest, seed):
         except Exception as e:
             log(f"cf fail: {str(e)[:60]}")
             _disable_source("cf", e)
+    if "pollinations" not in _DEAD_IMAGE_SOURCES:
+        if pollinations_image(prompt, dest, seed):
+            return True
     for _m in POLLINATIONS_IMAGE_MODELS:
         if _m in _DEAD_IMAGE_SOURCES:
             continue
-        try:
-            url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
-                   + f"?width={W}&height={H}&nologo=true&seed={seed}&model={_m}")
-            req2 = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req2, timeout=120) as r:
-                data = r.read()
-            if len(data) > 15000:
-                Path(dest).write_bytes(data)
-                log(f"[ok-p:{_m}] image {Path(dest).name}")
-                return True
-        except Exception as e:
-            log(f"pollinations {_m} fail: {str(e)[:60]}")
-            _disable_source(_m, e)
+        if pollinations_image(prompt, dest, seed, _m):
+            return True
     return False
 
 def make_synthetic_image(dest, idx):
@@ -485,10 +531,40 @@ def main():
         thumb = Path(custom_thumb)
         log("using custom thumbnail:", custom_thumb)
     else:
-        cf_image(f"{SERIES} thumb {row['topic']}, dramatic, blood red art, no text",
-                 thumb_dest, seed0 + 999)
-        if thumb_dest.exists():
+        thumb_prompt = (f"{SERIES} {row['topic']}, cinematic anime key art, "
+                        "dramatic lighting, no text")
+        cf_image(thumb_prompt, thumb_dest, seed0 + 999)
+        try:
+            from make_thumbnail import create_thumbnail
+            s = SERIES.lower()
+            if "re:zero" in s:
+                line1, accent = "RE:ZERO", "#7FB3FF"
+            elif "solo" in s:
+                line1, accent = "SOLO LEVELING", "#8AB4FF"
+            elif "betrayal" in s or "transmigration" in s:
+                line1, accent = "BETRAYAL", "#FF6B6B"
+            elif "pills" in s:
+                line1, accent = "100 PILLS", "#FFD166"
+            elif "god" in s:
+                line1, accent = "GOD-LEVEL SYSTEM", "#FFB347"
+            elif "gen-z" in s:
+                line1, accent = "GEN-Z", "#B388FF"
+            else:
+                line1, accent = SERIES.upper()[:22], "#FFD166"
+            create_thumbnail(
+                thumb_dest,
+                bg=thumb_dest if thumb_dest.exists() else None,
+                line1=line1,
+                line2=str(row.get("arc", ""))[:46],
+                line3="HINDI RECAP - COMPLETE ARC",
+                accent=accent,
+            )
             thumb = thumb_dest
+            log("thumbnail prepared:", thumb_dest.name)
+        except Exception as e:
+            log("thumbnail overlay failed:", str(e)[:120])
+            if thumb_dest.exists():
+                thumb = thumb_dest
     if CUSTOM_TITLE:
         title = CUSTOM_TITLE
     else:
