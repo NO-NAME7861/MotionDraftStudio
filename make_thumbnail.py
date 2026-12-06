@@ -172,6 +172,12 @@ def fetch_free_image(prompt, out, seed=7, retries=4):
                 print(f"free limit - waiting {wait}s", flush=True)
                 time.sleep(wait)
                 continue
+            if 500 <= e.code < 600:
+                m = re.search(r"Retry after (\d+)s", body)
+                wait = (int(m.group(1)) + 3) if m else 12
+                print(f"transient HTTP {e.code} - waiting {wait}s", flush=True)
+                time.sleep(wait)
+                continue
             raise RuntimeError(f"HTTP {e.code}: {body[:200]}")
         except Exception as e:
             print(f"attempt {attempt + 1}/{retries} failed: {str(e)[:120]}", flush=True)

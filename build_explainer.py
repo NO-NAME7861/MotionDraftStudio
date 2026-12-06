@@ -162,6 +162,19 @@ def pollinations_image(prompt, dest, seed, model=""):
                 log(f"pollinations free limit - waiting {wait}s")
                 time.sleep(wait)
                 continue
+            code = getattr(e, "code", None)
+            if code and 500 <= int(code) < 600:
+                wait = 12
+                try:
+                    body = e.read().decode("utf-8", "ignore")
+                    m = re.search(r"Retry after (\d+)s", body)
+                    if m:
+                        wait = int(m.group(1)) + 3
+                except Exception:
+                    pass
+                log(f"pollinations transient HTTP {code} - waiting {wait}s")
+                time.sleep(wait)
+                continue
             log(f"pollinations {model or 'free'} fail: {str(e)[:70]}")
             _disable_source(model or "pollinations", e)
             return False
