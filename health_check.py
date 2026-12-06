@@ -104,20 +104,41 @@ def check_tts():
 
 
 def check_image():
-    ok = False
-    detail = "unreachable"
+    cf_id = os.environ.get("CF_ACCOUNT_ID", "").strip()
+    cf_token = os.environ.get("CF_API_TOKEN", "").strip()
+    cf_ok, cf_detail = False, "CF secrets missing"
+    if cf_id and cf_token:
+        try:
+            payload = json.dumps({"prompt": "anime fantasy castle", "steps": 4}).encode()
+            req = urllib.request.Request(
+                f"https://api.cloudflare.com/client/v4/accounts/{cf_id}/ai/run/@cf/black-forest-labs/flux-1-schnell",
+                data=payload, method="POST",
+                headers={"Authorization": f"Bearer {cf_token}",
+                         "Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                data = json.loads(resp.read())
+            img = data.get("result", {}).get("image")
+            cf_ok = bool(img)
+            cf_detail = "flux-1-schnell ok" if cf_ok else f"empty result: {str(data)[:100]}"
+        except Exception as e:
+            cf_detail = f"failed: {str(e)[:120]}"
+
+    poll_ok, poll_detail = False, "unreachable"
     try:
-        import urllib.request, urllib.parse
-        url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote("anime fantasy castle")
+        import urllib.request as _ur
+        import urllib.parse as _up
+        url = ("https://image.pollinations.ai/prompt/" + _up.quote("anime fantasy castle")
                + "?width=640&height=360&nologo=true&seed=7")
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        req = _ur.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with _ur.urlopen(req, timeout=60) as resp:
             data = resp.read()
-            ok = len(data) > 15000
-            detail = f"pollinations bytes={len(data)}"
+            poll_ok = len(data) > 15000
+            poll_detail = f"pollinations bytes={len(data)}"
     except Exception as e:
-        ok, detail = False, str(e)[:150]
-    results["image"] = {"ok": ok, "detail": detail}
+        poll_detail = f"pollinations failed: {str(e)[:100]}"
+
+    ok = cf_ok or poll_ok
+    results["image"] = {"ok": ok, "detail": f"cloudflare: {cf_detail}; {poll_detail}"[:300]}
     return ok
 
 
