@@ -20,6 +20,9 @@ import os
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
