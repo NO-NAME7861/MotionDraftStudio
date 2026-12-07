@@ -205,25 +205,62 @@ def qa(out_mp4, work):
     return scores
 
 
+def _short(text, limit):
+    """Trim at a word boundary, never mid-word."""
+    text = text.strip(" .,:;|-–—")
+    if len(text) <= limit:
+        return text
+    cut = text[:limit].rsplit(" ", 1)[0]
+    return cut.rstrip(" ,.;:") + "..."
+
+
+def thumb_lines(title):
+    """Title -> (big line, accent line). Pick the punchiest clause, never mid-word."""
+    clean = re.sub(r"\s*[|\-–—]\s*(chinese|japanese|hindi|complete|full).*$", "",
+                   title, flags=re.I)
+    clean = re.sub(r"\s*(chinese|japanese)\s+(2d\s+)?anime\s+(animation\s+)?recap.*$", "",
+                   clean, flags=re.I)
+    clean = re.sub(r"\s*\(.*?\)\s*$", "", clean).strip(" .,:;|-–—")
+
+    hook = ""
+    for pat in (r"\s+until\s+", r":\s*", r"!\s*", r"\s+[–—]\s+", r"\s+-\s+"):
+        parts = re.split(pat, clean, maxsplit=1, flags=re.I)
+        if len(parts) == 2 and 10 <= len(parts[1].strip()) <= 38:
+            hook = parts[1].strip()
+            break
+    if not hook:
+        hook = _short(clean, 42)
+
+    series, _ = thumb_series(title)
+    if series != "ANIME RECAP":
+        return series, _short(hook, 38)
+    return hook.upper(), ""
+
+
 def make_thumb(work, title, yt):
-    """Fresh key art + text overlay for the rebuilt upload."""
-    art = work / "thumb_art.png"
-    if not (art.exists() and bx._valid_image(art)):
-        bx.cf_image(f"{title}. cinematic anime key visual, dramatic lighting, "
-                    "hero and villain, no text, no watermark", art, 424242)
+    """Thumbnail: a strong character frame from the render (watermark cropped) + text."""
+    from PIL import Image
+    bg = None
+    for name in ("img_01.png", "img_04.png", "img_00.png"):
+        cand = work / name
+        if cand.exists() and bx._valid_image(cand):
+            img = Image.open(cand).convert("RGB")
+            # Pollinations stamps a watermark in the bottom-right corner; crop it
+            # off before the thumbnail cover-crop.
+            img = img.crop((0, 0, img.width, int(img.height * 0.93)))
+            bg = img
+            break
     series, accent = thumb_series(title)
-    short = re.sub(r"\s*[|\-–—]\s*(chinese|japanese|hindi|complete|full).*$", "",
-                   title, flags=re.I).strip()
-    line2 = re.sub(r"^(the|a|an)\s+", "", short, flags=re.I)[:46]
+    l1, l2 = thumb_lines(title)
     dest = work / "thumb.jpg"
     try:
         from make_thumbnail import create_thumbnail
-        create_thumbnail(dest, bg=art if art.exists() else None, line1=series,
-                         line2=line2, line3="HINDI RECAP - FULL STORY", accent=accent)
+        create_thumbnail(dest, bg=bg, line1=l1, line2=l2,
+                         line3="HINDI RECAP - FULL STORY", accent=accent)
         return dest
     except Exception as exc:
         log("thumbnail overlay failed:", str(exc)[:120])
-        return art if art.exists() else None
+        return None
 
 
 def upload(yt, work, out_mp4, meta, thumb):
