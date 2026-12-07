@@ -48,7 +48,7 @@ CF_ID    = os.environ.get("CF_ACCOUNT_ID", "").strip()
 CF_TOKEN = os.environ.get("CF_API_TOKEN", "").strip()
 TOKEN_PATH = ROOT / "token.json"
 
-BGM = ROOT / "assets" / "music" / "epic_ambient.mp3"
+BGM = ROOT / "assets" / "music" / f"{os.environ.get('BGM_TRACK', 'epic_ambient')}.mp3"
 
 from mega_variants import VARIANTS  # reusing the variant prompt helpers not mandatory
 
@@ -413,15 +413,16 @@ def make_segment(img, seg, d, zoom_in):
                     "-crf", "18", str(seg)],  # high quality
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-def mix_bgm(audio):
-    if not BGM.exists():
-        log("BGM missing — plain narration")
+def mix_bgm(audio, bgm_name="epic_ambient"):
+    bgm = ROOT / "assets" / "music" / f"{bgm_name}.mp3"
+    if not bgm.exists():
+        log(f"BGM missing ({bgm_name}) - plain narration")
         return audio
     dur = media_duration(audio)
     mixed = WORK / "narration_mix.mp3"
     fade_end = max(0.1, dur - 8)
     subprocess.run([
-        "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(BGM), "-i", str(audio),
+        "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(bgm), "-i", str(audio),
         "-filter_complex",
         f"[1:a]volume=1.0[n];[0:a]volume=0.42,"
         f"afade=t=in:st=0:d=8,afade=t=out:st={fade_end:.2f}:d=8[m];"

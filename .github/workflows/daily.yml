@@ -120,6 +120,10 @@ jobs:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           UPLOAD: "1"
+          EP_IMAGES: ${{ vars.EP_IMAGES || '20' }}
+          BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}
+          BRAND_TEXT: ${{ vars.BRAND_TEXT || '' }}
+          REVIEW: ${{ vars.REVIEW || '0' }}
         run: python generate_episode.py
 
       - name: Record daily upload

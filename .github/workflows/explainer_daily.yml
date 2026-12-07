@@ -86,6 +86,7 @@ jobs:
           WORDS_PER_PART: 5000
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}
         run: |
           set -o pipefail
           for attempt in 1 2 3; do

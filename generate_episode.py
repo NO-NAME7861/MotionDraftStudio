@@ -49,8 +49,12 @@ EPISODE_TOPIC      = os.environ.get("EPISODE_TOPIC", "").strip()   # TREND-BASED
 EPISODE_MORAL      = os.environ.get("EPISODE_MORAL", "").strip()   # moral for EPISODE_TOPIC override
 
 W, H, FPS = 1024, 576, 25
-N_IMAGES = 20  # CF FLUX schnell; spaced ~5s apart to stay inside free-tier burst rate
+N_IMAGES = int(os.environ.get("EP_IMAGES", "20") or "20")  # CF FLUX schnell; ~5s/img burst pacing
 MIN_WORDS = 5000  # floor for narration; -12% TTS speaks ~112 wpm, so 5000 words ~ 45 min video
+BGM_TRACK = os.environ.get("BGM_TRACK", "epic_ambient")   # which looping bgm gets mixed in
+BRAND_TEXT = os.environ.get("BRAND_TEXT", "").strip()      # optional brand text overlay
+REVIEW = os.environ.get("REVIEW", "0") == "1"             # keep renders for manual review, skip upload
+PENDING_DIR = ROOT / "pending_review"
 
 # ---------------------------------------------------------------- helpers
 
@@ -375,11 +379,11 @@ def make_segment(img, seg, d, zoom_in):
            "-crf", "27", str(seg)]
     subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-def mix_narration_with_bgm(audio):
-    """Mix narration with looping epic ambient BGM at low volume."""
-    bgm = ROOT / "assets" / "music" / "epic_ambient.mp3"
+def mix_narration_with_bgm(audio, bgm_name="epic_ambient"):
+    """Mix narration with looping ambient BGM at low volume."""
+    bgm = ROOT / "assets" / "music" / f"{bgm_name}.mp3"
     if not bgm.exists():
-        log("BGM missing - skipping mix")
+        log(f"BGM missing ({bgm_name}) - skipping mix")
         return audio
     dur = media_duration(audio)
     mixed = WORK / "narration_mix.mp3"
@@ -397,7 +401,7 @@ def mix_narration_with_bgm(audio):
     return mixed
 
 def build_video(image_paths, audio, srt, out_mp4, thumb):
-    audio = mix_narration_with_bgm(audio)
+    audio = mix_narration_with_bgm(audio, BGM_TRACK)
     total = media_duration(audio)
     per = total / len(image_paths)
     segs = []
@@ -421,6 +425,17 @@ def build_video(image_paths, audio, srt, out_mp4, thumb):
                     "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
                     "-c:a", "aac", "-b:a", "128k", "-shortest", str(out_mp4)],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if BRAND_TEXT:
+        bfont = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        if Path(bfont).exists():
+            bout = out_mp4.with_suffix(".brand.mp4")
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", str(out_mp4),
+                 "-vf", f"drawtext=text='{BRAND_TEXT}':fontfile={bfont}:fontsize=40:fontcolor=white:x=(w-text_w)/2:y=h-70:box=1:boxcolor=black@0.7:boxborderw=16",
+                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-c:a", "copy", str(bout)],
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            bout.replace(out_mp4)
+            log("brand overlay applied:", BRAND_TEXT)
     log("video ready:", out_mp4)
 
 # ---------------------------------------------------------------- 5. upload
@@ -647,6 +662,15 @@ def main():
         raise
     except Exception as e:
         log(f"QA gate skipped: {str(e)[:100]}")
+
+    if REVIEW:
+        PENDING_DIR.mkdir(parents=True, exist_ok=True)
+        import shutil as _shutil
+        dst = PENDING_DIR / f"{row['id']}.mp4"
+        _shutil.copy(str(out_mp4), str(dst))
+        (PENDING_DIR / f"{row['id']}.json").write_text(json.dumps(ep, indent=2, ensure_ascii=False), encoding="utf-8")
+        log(f"[review] kept for manual approval - not uploaded. Video at:", dst)
+        return
 
     if DRY_RUN or not UPLOAD:
         log("DRY_RUN/UPLOAD=0 - skipping upload. Video at:", out_mp4)

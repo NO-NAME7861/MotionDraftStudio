@@ -35,7 +35,11 @@ if RATE and RATE[0] not in "+-":
     RATE = "+" + RATE  # edge-tts requires an explicit sign, e.g. +150%
 PER_RUN = int(os.environ.get("SHORTS_PER_RUN", "5"))
 DAILY_LIMIT = int(os.environ.get("SHORTS_DAILY_LIMIT", "5"))
-N_IMAGES = 10
+N_IMAGES = int(os.environ.get("SHORTS_IMAGES", "10") or "10")
+BGM_TRACK = os.environ.get("BGM_TRACK", "epic_ambient")
+BRAND_TEXT = os.environ.get("BRAND_TEXT", "").strip()
+REVIEW = os.environ.get("REVIEW", "0") == "1"
+PENDING_DIR = ROOT / "pending_review"
 AFFILIATE = "?tag=motiondraft-20"
 DISCLOSURE = "⚠️ AI-generated visuals and AI narration. Story is original commentary/explainer content."
 
@@ -279,8 +283,14 @@ def build_short(short):
     for i in range(n):
         img = work / f"img_{i:02d}.png"
         scene = short.get("scenes", ["sword", "moon", "flame", "crown", "eye"])[i % len(short.get("scenes", ["sword", "moon", "flame", "crown", "eye"]))]
-        if not make_gradient_image(img, i + int(sid[-2:]), scene):
-            raise SystemExit(f"{sid}: image failed at {i}")
+        from build_explainer import cf_image as _shared_image
+        shot_prompt = (
+            f"cinematic Japanese 2D anime scene: {scene}, dramatic lighting, "
+            "highly detailed anime art, atmospheric background"
+        )
+        if not _shared_image(shot_prompt, img, int(sid[-2:]) + i * 7919):
+            if not make_gradient_image(img, i + int(sid[-2:]), scene):
+                raise SystemExit(f"{sid}: image failed at {i}")
         seg = work / f"seg_{i:02d}.mp4"
         make_segment(img, seg, per, zoom_in=(i % 2 == 0))
         segs.append(seg)
@@ -292,7 +302,7 @@ def build_short(short):
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     out = OUT / f"{sid}.mp4"
     # motion graphics + grade + audio
-    bgm = ROOT / "assets" / "music" / "epic_ambient.mp3"
+    bgm = ROOT / "assets" / "music" / f"{BGM_TRACK}.mp3"
     audio_inputs = ["-i", str(mp3)]
     fc = (
         f"[0:v]format=yuv420p,noise=alls=1:allf=t,vignette=PI/4.8,"
@@ -323,6 +333,17 @@ def build_short(short):
          "-crf", "23", "-pix_fmt", "yuv420p", "-c:a", "copy", str(tmp)],
         check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     tmp.replace(out)
+    if BRAND_TEXT:
+        bfont = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+        if Path(bfont).exists():
+            bout = out.with_suffix(".brand.mp4")
+            subprocess.run(
+                ["ffmpeg", "-y", "-i", str(out),
+                 "-vf", f"drawtext=text='{BRAND_TEXT}':fontfile={bfont}:fontsize=42:fontcolor=white:x=(w-text_w)/2:y=h-70:box=1:boxcolor=black@0.7:boxborderw=18",
+                 "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-c:a", "copy", str(bout)],
+                check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            bout.replace(out)
+            log(f"[brand] overlay applied:", BRAND_TEXT)
     log(f"[built] {out.name} ({out.stat().st_size/1e6:.1f} MB, {dur:.1f}s, {W}x{H})")
     return out
 
@@ -453,6 +474,14 @@ def main():
     for short in pending[:budget]:
         log(f"=== {short['id']} ===")
         path = build_short(short)
+        if not dry and REVIEW:
+            PENDING_DIR.mkdir(parents=True, exist_ok=True)
+            import shutil as _sh
+            dst = PENDING_DIR / f"{short['id']}.mp4"
+            _sh.copy(str(path), str(dst))
+            (PENDING_DIR / f"{short['id']}.json").write_text(json.dumps(short, indent=2, ensure_ascii=False), encoding="utf-8")
+            log(f"[review] kept for manual approval - not uploaded. Video at:", dst)
+            continue
         if not dry:
             vid = upload_short(path, short)
             if vid is None:
