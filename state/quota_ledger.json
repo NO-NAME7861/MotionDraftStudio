@@ -2,15 +2,9 @@
   "date": "2026-12-07",
   "buckets": {
     "main": {
-<<<<<<< HEAD
       "units": 1600,
       "uploads": 1,
-      "last": "2026-12-07T09:05:39+00:00"
-=======
-      "units": 3200,
-      "uploads": 2,
-      "last": "2026-12-07T11:46:09+00:00"
->>>>>>> 7366d72 (chore: log rebuilds 2 and 3 (Pills + Sword), quota reset)
+      "last": "2026-12-07T13:25:02+00:00"
     }
   }
 }
