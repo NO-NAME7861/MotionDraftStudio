@@ -618,11 +618,13 @@ def main():
 
     prompts = ep["image_prompts"][:N_IMAGES]
     image_paths = []
+    real_images = 0
     seed0 = random.randint(1000, 999999)
     for i, p in enumerate(prompts):
         dest = WORK / f"img_{i:02d}.png"
         if gen_image(p + image_suffix, dest, seed0 + i):
             image_paths.append(dest)
+            real_images += 1
         time.sleep(2)
     # Quoteoma apocalypse safety net: fill the remainder with synthetic gradients
     if len(image_paths) < N_IMAGES:
@@ -633,6 +635,11 @@ def main():
                 image_paths.append(synth)
     if not image_paths:
         sys.exit("no images at all - aborting")
+
+    if real_images <= 0:
+        PENDING_DIR.mkdir(parents=True, exist_ok=True)
+        log(f"[hold] {row['id']}: no real AI images - not uploading (held for manual review)")
+        return
 
     mp3, srt = WORK / "narration.mp3", WORK / "narration.srt"
     run_tts(WORK / "narration.txt", mp3, srt)

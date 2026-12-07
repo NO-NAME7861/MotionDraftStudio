@@ -43,6 +43,10 @@ PENDING_DIR = ROOT / "pending_review"
 AFFILIATE = "?tag=motiondraft-20"
 DISCLOSURE = "⚠️ AI-generated visuals and AI narration. Story is original commentary/explainer content."
 
+
+class _PendingReview(Exception):
+    """No real AI image was available for the whole shot - hold for manual review."""
+
 SHORTS = [
     {
         "id": "GS01",
@@ -279,6 +283,7 @@ def build_short(short):
     dur = media_duration(mp3)
     n = N_IMAGES
     per = dur / n
+    real_shots = 0
     segs = []
     for i in range(n):
         img = work / f"img_{i:02d}.png"
@@ -288,12 +293,16 @@ def build_short(short):
             f"cinematic Japanese 2D anime scene: {scene}, dramatic lighting, "
             "highly detailed anime art, atmospheric background"
         )
-        if not _shared_image(shot_prompt, img, int(sid[-2:]) + i * 7919):
-            if not make_gradient_image(img, i + int(sid[-2:]), scene):
-                raise SystemExit(f"{sid}: image failed at {i}")
+        if _shared_image(shot_prompt, img, int(sid[-2:]) + i * 7919):
+            real_shots += 1
+        elif not make_gradient_image(img, i + int(sid[-2:]), scene):
+            raise SystemExit(f"{sid}: image failed at {i}")
         seg = work / f"seg_{i:02d}.mp4"
         make_segment(img, seg, per, zoom_in=(i % 2 == 0))
         segs.append(seg)
+    if real_shots <= 0:
+        raise _PendingReview(f"{sid}: no real AI images available - held for manual review")
+
     concat_list = work / "concat.txt"
     concat_list.write_text("\n".join(f"file '{s.as_posix()}'" for s in segs), encoding="utf-8")
     concat = work / "concat.mp4"
@@ -473,7 +482,11 @@ def main():
 
     for short in pending[:budget]:
         log(f"=== {short['id']} ===")
-        path = build_short(short)
+        try:
+            path = build_short(short)
+        except _PendingReview as _pr:
+            log(f"[hold] {short['id']}: no real AI images - not building/uploading (held for manual review)")
+            continue
         if not dry and REVIEW:
             PENDING_DIR.mkdir(parents=True, exist_ok=True)
             import shutil as _sh
