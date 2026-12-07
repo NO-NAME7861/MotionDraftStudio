@@ -28,3 +28,5 @@ service-account*.json
 explainer-out/
 explainer-work/
 teasers-work/
+rebuild-work/
+rebuild-out/
