@@ -143,6 +143,10 @@ def fetch_images(work, title, n_images):
 def render(work, audio, images, out_mp4):
     total = bx.media_duration(audio)
     per = total / len(images)
+    # Rebuilt videos render at 1920x1080 (instead of 1280x720) + a slower x264
+    # preset for visibly better quality.
+    bx.W, bx.H = 1920, 1080
+    W, H = 1920, 1080
     segs = []
     for i, img in enumerate(images):
         seg = work / f"seg_{i:02d}.mp4"
@@ -168,13 +172,13 @@ def render(work, audio, images, out_mp4):
 
     fc = (f"[0:v]drawbox=x=0:y=0:w={W}:h=44:color=black:t=fill,"
           f"drawbox=x=0:y={H - 40}:w={W}:h=40:color=black:t=fill[lb];"
-          f"[1:v]scale=760:-1[streak];"
-          f"[lb][streak]overlay=x='mod(t*150,1240)-230':y='88+32*sin(t*0.8)':format=auto[s1];"
-          f"[2:v]scale=170:170[ring];"
-          f"[s1][ring]overlay=x='{W // 2 - 85}+58*sin(t*1.15)':y='288-85+46*cos(t*0.95)':format=auto[s2];"
-          f"[3:v]split=2[ch1][ch2];[ch1]scale=140:140[chevA];[ch2]scale=140:140[chevB];"
-          f"[s2][chevA]overlay=x='34+26*sin(t*0.75)':y='{H}-mod(t*150,{H + 260})':format=auto[s3];"
-          f"[s3][chevB]overlay=x='{W - 174}-26*sin(t*0.75)':y='{H}-mod(t*150+260,{H + 260})':format=auto[s4];"
+          f"[1:v]scale=1140:-1[streak];"
+          f"[lb][streak]overlay=x='mod(t*150,1620)-270':y='132+48*sin(t*0.8)':format=auto[s1];"
+          f"[2:v]scale=255:255[ring];"
+          f"[s1][ring]overlay=x='{W // 2 - 127.5}+87*sin(t*1.15)':y='648-127.5+77*cos(t*0.95)':format=auto[s2];"
+          f"[3:v]split=2[ch1][ch2];[ch1]scale=210:210[chevA];[ch2]scale=210:210[chevB];"
+          f"[s2][chevA]overlay=x='51+39*sin(t*0.75)':y='{H}-mod(t*150,{H + 780})':format=auto[s3];"
+          f"[s3][chevB]overlay=x='{W - 261}-39*sin(t*0.75)':y='{H}-mod(t*150+480,{H + 780})':format=auto[s4];"
           f"[s4]format=yuv420p,noise=alls=1:allf=t,vignette=PI/4.6,format=yuv420p[vout];"
           f"[4:a]loudnorm[aout]")
     subprocess.run(["ffmpeg", "-y", "-i", str(concat),
@@ -183,7 +187,7 @@ def render(work, audio, images, out_mp4):
                     "-stream_loop", "-1", "-i", str(chev),
                     "-i", str(audio),
                     "-filter_complex", fc, "-map", "[vout]", "-map", "[aout]",
-                    "-c:v", "libx264", "-preset", "ultrafast", "-crf", "18",
+                    "-c:v", "libx264", "-preset", "medium", "-crf", "18",
                     "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k",
                     "-ar", "48000", "-shortest", str(out_mp4)],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
