@@ -119,6 +119,17 @@ Iske baad roz **raat 11 PM PKT** khud hota rahega. Manual test ke liye: Actions 
 - `episodes.csv`      â€” 30 episode briefs (apne topics add karein)
 - `state/episodes.json` â€” kaunsa episode next hai (GitHub Actions khud commit karti hai)
 - `.github/workflows/daily.yml` â€” daily 11 PM PKT cron + manual run
+- `pick_best_part.py` - free audio best-part picker (faster-whisper / Whisper, offline) for best Shorts hook segment
+
+## Audio se Best Part pick karna (free model)
+
+```bash
+python -m pip install faster-whisper
+python pick_best_part.py "mega-out/mega_B001.mp4" --seconds 45 --out best_part.mp3
+```
+
+- Model: **faster-whisper** (OpenAI Whisper, MIT) - 100% free, offline, CPU par chalta hai, koi API key nahi.
+- Pipeline: Whisper transcript -> word-level timestamps -> drama/emotion keyword score -> best window -> ffmpeg export.
 
 ## Troubleshooting
 
