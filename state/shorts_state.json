@@ -1,3 +1,9 @@
 {
-  "done": []
+  "done": [],
+  "next": 0,
+  "daily": {
+    "date": "2026-12-09",
+    "count": 0
+  },
+  "library": []
 }
