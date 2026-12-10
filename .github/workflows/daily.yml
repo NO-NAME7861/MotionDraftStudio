@@ -51,11 +51,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Daily upload gate (5/day, spaced)
+      - name: Daily upload gate (5/day)
         id: gate
         env:
           DAILY_UPLOAD_LIMIT: "5"
-          UPLOAD_GAP_MINUTES: "60"
+          # The 5/day cap plus the repo-wide concurrency queue prevent
+          # duplicates; no extra spacing, so 5 longs can finish the same day.
+          UPLOAD_GAP_MINUTES: "0"
           DAILY_UPLOAD_FORCE: ${{ inputs.force || 'false' }}
           # From 2026-12-11 (quota day) the channel goes to 5 longs/day.
           # Today it stays at 1 so the 5 Shorts still fit in the shared quota.
