@@ -5,12 +5,15 @@
     "GS03",
     "GS04",
     "GS05",
-    "GS06"
+    "GS06",
+    "GS07",
+    "GS08",
+    "GS09"
   ],
-  "next": 6,
+  "next": 9,
   "daily": {
     "date": "2026-12-10",
-    "count": 1
+    "count": 4
   },
   "library": []
 }
