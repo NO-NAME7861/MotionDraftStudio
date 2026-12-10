@@ -1,21 +1,14 @@
 name: Shorts Upload (Daily)
 
-# Scheduler note: re-touched after the 2026-12-01 repo rename so GitHub
-# re-registers the cron on the default branch.
+# Single dispatcher: scheduler.ps1 on the local Windows box triggers this
+# workflow after the YouTube quota reset. GitHub schedule crons were removed
+# so they cannot queue duplicates or cancel a pending batch.
 
-# Reliable Shorts pipeline: algorithmic gradient visuals + edge-tts + YouTube API.
-# Uses no image APIs; if the script library runs dry it writes fresh scripts via
-# the no-key Pollinations fallback (one 45s-spaced call per 5 shorts).
+# Reliable Shorts pipeline: real AI images + edge-tts + YouTube API.
+# CF FLUX -> Pollinations for visuals; if no real AI image is available the
+# short is held for review instead of uploading a gradient.
 
 on:
-  schedule:
-    # 5 shorts per day, hard-capped in state/shorts_state.json.
-    # Extra crons are catch-up slots: GitHub often delays/drops a single cron,
-    # and a later run no-ops once the daily counter reaches 5.
-    - cron: "30 9 * * *"
-    - cron: "30 13 * * *"
-    - cron: "30 17 * * *"
-    - cron: "30 21 * * *"
   workflow_dispatch:
     inputs:
       count:

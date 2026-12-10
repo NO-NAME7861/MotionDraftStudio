@@ -1,15 +1,10 @@
 name: Daily Episode Upload
 
-# Scheduler note: this file must live on the default branch; GitHub re-reads
-# the cron on each push. The repo rename on 2026-12-01 stopped schedule events
-# until the workflow was re-registered (disable/enable + touch).
+# Single dispatcher: scheduler.ps1 on the local Windows box triggers this
+# workflow. GitHub schedule crons were unreliable after the 2026-12-01 repo
+# rename and could queue duplicates that cancel a pending Shorts batch.
 
 on:
-  schedule:
-    # Runs hourly; daily_gate.py uploads exactly 5/day, at least 165 min apart.
-    # So dropped/delayed GitHub crons are caught up by later runs, and a missed
-    # slot no longer means a missed video.
-    - cron: "17 * * * *"
   workflow_dispatch:
     inputs:
       force:
