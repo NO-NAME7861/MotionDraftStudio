@@ -687,6 +687,9 @@ def main():
     if not vid:
         log("no upload happened - leaving the episode for the next slot")
         return
+    (WORK / "uploaded.json").write_text(
+        json.dumps({"id": vid, "episode": row["id"]}, ensure_ascii=False),
+        encoding="utf-8")
     track = (row.get("track") or STYLE or "japanese").strip().lower()
     add_to_playlist(vid, track)
     try:

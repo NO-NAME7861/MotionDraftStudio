@@ -29,9 +29,24 @@ GAP_MIN = int(os.environ.get("UPLOAD_GAP_MINUTES", "165"))
 SAFETY_UNITS = int(os.environ.get("QUOTA_SAFETY_UNITS", "100"))
 FORCE = os.environ.get("DAILY_UPLOAD_FORCE", "false").lower() == "true"
 
+# 5-long rollout: before FIVE_LONG_START (a quota day, YYYY-MM-DD) the gate
+# keeps the old single-long behaviour so the day's Shorts batch still fits in
+# the shared 10,000-unit project quota.
+PRE_START_LIMIT = int(os.environ.get("PRE_START_LIMIT", "1"))
+FIVE_LONG_START = os.environ.get("FIVE_LONG_START", "").strip()
+
+# When set, record only if the renderer actually uploaded (marker file).
+UPLOAD_MARKER = os.environ.get("UPLOAD_MARKER", "").strip()
+
 
 def now():
     return datetime.now(timezone.utc)
+
+
+def effective_limit(today):
+    if FIVE_LONG_START and today < FIVE_LONG_START:
+        return min(LIMIT, PRE_START_LIMIT)
+    return LIMIT
 
 
 def load():
@@ -54,20 +69,24 @@ def main():
         return
 
     if mode == "record":
+        if UPLOAD_MARKER and not Path(UPLOAD_MARKER).exists():
+            print(f"no upload marker ({UPLOAD_MARKER}) - not recording a long upload")
+            return
         state["count"] = int(state.get("count", 0)) + 1
         state["last"] = now().isoformat(timespec="seconds")
         STATE.parent.mkdir(parents=True, exist_ok=True)
         STATE.write_text(json.dumps(state, indent=2), encoding="utf-8")
-        print(f"recorded daily long upload {state['count']}/{LIMIT}")
+        print(f"recorded daily long upload {state['count']}/{effective_limit(today)}")
         return
 
+    limit = effective_limit(today)
     run = True
     reason = "slot due"
     used = quota_ledger.used_units(bucket="main")
     if FORCE:
         reason = "forced by workflow_dispatch"
-    elif int(state.get("count", 0)) >= LIMIT:
-        run, reason = False, f"daily long limit reached ({state['count']}/{LIMIT})"
+    elif int(state.get("count", 0)) >= limit:
+        run, reason = False, f"daily long limit reached ({state['count']}/{limit})"
     elif state.get("last"):
         try:
             last = datetime.fromisoformat(state["last"])

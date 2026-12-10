@@ -55,8 +55,12 @@ jobs:
         id: gate
         env:
           DAILY_UPLOAD_LIMIT: "5"
-          UPLOAD_GAP_MINUTES: "165"
+          UPLOAD_GAP_MINUTES: "60"
           DAILY_UPLOAD_FORCE: ${{ inputs.force || 'false' }}
+          # From 2026-12-11 (quota day) the channel goes to 5 longs/day.
+          # Today it stays at 1 so the 5 Shorts still fit in the shared quota.
+          FIVE_LONG_START: "2026-12-11"
+          PRE_START_LIMIT: "1"
         run: python3 daily_gate.py check
 
       - uses: actions/setup-python@v5
@@ -122,7 +126,11 @@ jobs:
         run: python generate_episode.py
 
       - name: Record daily upload
-        if: steps.gate.outputs.run == 'true'
+        if: success() && steps.gate.outputs.run == 'true'
+        env:
+          FIVE_LONG_START: "2026-12-11"
+          PRE_START_LIMIT: "1"
+          UPLOAD_MARKER: work/uploaded.json
         run: python daily_gate.py record
 
       - name: Check subscriber milestones (tribute video at 50/100/500/1K/every-5K)
