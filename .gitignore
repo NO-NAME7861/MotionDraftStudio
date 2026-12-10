@@ -1,5 +1,5 @@
 token.json
-shorts_token.json
+shorts_token*
 *.b64
 client_secret*.json
 work/
