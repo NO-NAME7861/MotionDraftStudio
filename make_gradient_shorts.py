@@ -50,54 +50,54 @@ class _PendingReview(Exception):
 SHORTS = [
     {
         "id": "GS01",
-        "title": "जिसे अपनों ने मारने की साज़िश की — वही उनका राजा बना #Shorts",
+        "title": "Jise apnon ne maarne ki saazish ki — wahi unka raja bana #Shorts",
         "scenes": ["moon", "sword", "mountain", "crown"],
-        "text": "गाँव वालों ने सोचा कि वह लड़का हमेशा कमज़ोर रहेगा। उसकी ज़मीन छीन ली, उसका नाम मिटा दिया, और एक रात उसे ज़हर देकर मरने के लिए छोड़ दिया। लेकिन उस रात उसके शरीर में कुछ जागा। एक ऐसी ताकत जो सिर्फ़ दर्द से बनती है। सात साल बाद जब वह लौटा, तो उसके पीछे पूरी सल्तनत की सेना थी। और उसने किसी से बदला नहीं लिया — उसने सिर्फ़ अपनी जगह माँगी। जिसे अपनों ने मारा था, वही अब उनका राजा था। क्या आप माफ़ कर पाते?"
+        "text": "Gaon walon ne socha ke woh ladka hamesha kamzor rahega. Uski zameen chheen li, uska naam mita diya, aur ek raat use zeher de kar marne ke liye chhod diya. Lekin us raat uske jism mein kuch jaag utha. Aisi taqat jo sirf dard se banti hai. Saat saal baad jab woh laut aaya, to uske peeche poori saltanat ki fauj thi. Aur usne kisi se badla nahi liya — usne sirf apni jagah maangi. Jise apnon ne maara tha, wahi ab unka raja tha. Kya aap maaf kar paate?"
     },
     {
         "id": "GS02",
-        "title": "ब्रह्मांड का सबसे कमज़ोर इंसान — जिसने देवताओं को घुटनों पर ला दिया #Shorts",
-        "text": "देवताओं ने उसे सबसे नीचा दर्जा दिया था — शून्य। न कोई ताकत, न कोई विरासत, न कोई नाम। सबने कहा कि यह जीवन भर कमज़ोर ही रहेगा। लेकिन उन्हें नहीं पता था कि शून्य का मतलब खाली नहीं होता। शून्य वह जगह है जहाँ से हर चीज़ शुरू होती है। जिस दिन उसने अपनी ताकत पहचानी, उस दिन आसमान फट गया। और जो देवता उसे कमज़ोर समझते थे, वही उसके सामने घुटनों पर आ गए।"
+        "title": "Kainaat ka sab se kamzor insaan — jisne devtaon ko ghutnon par la diya #Shorts",
+        "text": "Devtaon ne use sab se neecha darja diya tha — zero. Na koi taqat, na koi virasat, na koi naam. Sab ne kaha ke yeh zindagi bhar kamzor hi rahega. Lekin unhein nahi pata tha ke zero ka matlab khaali nahi hota. Zero woh jagah hai jahan se har cheez shuru hoti hai. Jis din usne apni taqat pehchaan li, us din aasman phat gaya. Aur jo devta use kamzor samajhte the, wahi uske saamne ghutnon par aa gaye."
     },
     {
         "id": "GS03",
-        "title": "जिस लड़की ने अपना चेहरा बेच दिया — ताकि उसकी बहन ज़िंदा रहे #Shorts",
-        "text": "रात भर बारिश हुई, और उसकी बहन की साँसें धीरे-धीरे कम हो रही थीं। दवा इतनी महँगी थी कि पूरा गाँव मिलकर भी नहीं खरीद सकता था। तब उस लड़की ने वह किया जो कोई नहीं करता — उसने अपना चेहरा बेच दिया। सुबह जब बहन की आँखें खुलीं, तो सामने कोई अपना खड़ा था, पर उसे पहचाना नहीं। क्योंकि जिसने अपना चेहरा दे दिया, वह खुद को भी भूल चुका था। क्या आप यह कुर्बानी दे पाते?"
+        "title": "Jis ladki ne apna chehra bech diya — taake uski behen zinda rahe #Shorts",
+        "text": "Raat bhar baarish hui, aur uski behen ki saansein dheere dheere kam ho rahi thin. Dawa itni mehngi thi ke poora gaon milkar bhi nahi khareed sakta tha. Tab us ladki ne woh kiya jo koi nahi karta — usne apna chehra bech diya. Subah jab behen ki aankhein khulin, to saamne koi apna khada tha, par usne pehchaana nahi. Kyunki jisne apna chehra de diya, woh khud ko bhi bhool chuka tha. Kya aap yeh qurbani de paate?"
     },
     {
         "id": "GS04",
-        "title": "सात रातों का वचन — आठवें दिन सब मर गए, एक को छोड़कर #Shorts",
-        "text": "सात रातों तक उसने मोमबत्ती जलाई और एक-एक नाम पुकारा। गाँव वाले हँसे — भूतों से बदला कौन लेता है? लेकिन आठवीं रात हवा रुक गई। दरवाज़े अपने आप खुले। और सुबह तक जिन-जिन लोगों ने उसके परिवार को जलाया था, वे सब ठंडे पड़े थे। सिर्फ़ एक बचा था — वह जिसने सच बोल दिया था। पुराने क़ानून कभी नहीं मरते। वे बस इंतज़ार करते हैं।"
+        "title": "Saat raaton ka wada — aathwein din sab mar gaye, ek ko chhod kar #Shorts",
+        "text": "Saat raaton tak usne mombatti jalai aur ek ek naam pukara. Gaon wale hanse — bhooton se badla kaun leta hai? Lekin aathwi raat hawa ruk gayi. Darwaze apne aap khule. Aur subah tak jin jin logon ne uske khandaan ko jalaya tha, woh sab thande pade the. Sirf ek bacha tha — woh jisne sach bol diya tha. Purane qanoon kabhi nahi marte. Woh bas intezaar karte hain."
     },
     {
         "id": "GS05",
-        "title": "रातों-रात अमीर बनने वाला आदमी — जिसने आख़िर में सब कुछ लौटा दिया #Shorts",
-        "text": "एक रात उसके खाते में ऐसी रकम आई जो किसी सपने से भी बड़ी थी। उसने महल खरीदे, नाम कमाया, और लोग उसके पैर छूने लगे। लेकिन हर दिन एक घर से बच्चों के रोने की आवाज़ आती थी — वह घर उसने किसी और का छीनकर बनवाया था। जिस दिन उसने वह घर लौटाया, उस दिन उसे सुकून मिला। दौलत सब कुछ खरीद सकती है, सिवाय उस नींद के जो ईमान से आती है।"
+        "title": "Raaton raat ameer banne wala aadmi — jisne aakhir mein sab kuch lautaya #Shorts",
+        "text": "Ek raat uske khaate mein aisi raqam aayi jo kisi khwab se bhi badi thi. Usne mahal khareede, naam kamaya, aur log uske pair chhoone lage. Lekin har din ek ghar se bachon ke rone ki awaaz aati thi — woh ghar usne kisi aur ka chheen kar banwaya tha. Jis din usne woh ghar lautaya, us din use sukoon mila. Daulat sab kuch khareed sakti hai, siwaye us neend ke jo imaan se aati hai."
     },
     {
         "id": "GS06",
-        "title": "जिस तलवार ने अपने ही मालिक को काट दिया #Shorts",
-        "text": "वह तलवार तीन सौ साल से एक ही परिवार की सेवा कर रही थी। कहते थे कि जो इसे उठाएगा, वह कभी हारेगा नहीं। लेकिन एक दिन मालिक ने इसे उस इंसान के ख़िलाफ़ उठाया जिसने उसे बचाया था। तलवार ने आदेश मानने से इंकार कर दिया। और जब मालिक ने ज़ोर लगाया, तो तलवार पलट गई। ताकत वफ़ादारी से बड़ी नहीं होती। जो हथियार आपकी नफ़रत से चलता है, वह एक दिन आपकी तरफ़ मुड़ जाता है।"
+        "title": "Jis talwar ne apne hi maalik ko kaat diya #Shorts",
+        "text": "Woh talwar teen sau saal se ek hi khandaan ki khidmat kar rahi thi. Kehte the ke jo ise uthayega, woh kabhi haarega nahi. Lekin ek din maalik ne ise us insaan ke khilaf uthaya jisne use bachaya tha. Talwar ne hukam maanne se inkaar kar diya. Aur jab maalik ne zor lagaya, to talwar palat gayi. Taqat wafadari se badi nahi hoti. Jo hathiyar aap ki nafrat se chalta hai, woh ek din aap ki taraf mud jata hai."
     },
     {
         "id": "GS07",
-        "title": "जिसे पूरे स्कूल ने 'कमज़ोर' कहा — उसने फाइनल में सबको हरा दिया #Shorts",
-        "text": "हर मुक़ाबले में वह हारता रहा। कोई उसे टीम में नहीं लेता था। शिक्षक कहते थे कि इसमें कोई प्रतिभा नहीं। लेकिन उस लड़के ने हारना बंद नहीं किया — उसने हर हार से एक चीज़ सीखी। साल के फाइनल में जब सबसे ताक़वर खिलाड़ी मैदान में उतरा, तो सामने वही लड़का खड़ा था जिसे सब भूल चुके थे। उसने एक ऐसी चाल चली जो किसी किताब में नहीं थी। प्रतिभा नहीं, ज़िद जीतती है।"
+        "title": "Jise poore school ne 'kamzor' kaha — usne final mein sab ko hara diya #Shorts",
+        "text": "Har muqablay mein woh haarta raha. Koi use team mein nahi leta tha. Teachers kehte the ke ismein koi talent nahi. Lekin us ladke ne haarna band nahi kiya — usne har haar se ek cheez seekhi. Saal ke final mein jab sab se taqatwar khiladi maidan mein utra, to saamne wahi ladka khada tha jise sab bhool chuke the. Usne aisi chaal chali jo kisi kitaab mein nahi thi. Talent nahi, zidd jeetti hai."
     },
     {
         "id": "GS08",
-        "title": "जिस बेटी ने अपने ही पिता का राज पलट दिया #Shorts",
-        "text": "राजा ने अपने सिंहासन के लिए पूरा शहर जला दिया था। सिर्फ़ एक बच्ची बची थी — उसकी अपनी बेटी। उसने कसम खाई कि वह कभी उसका नाम नहीं लेगी। बीस साल बाद एक नई रानी ने दरबार संभाला। उसने एक-एक करके उन सबको इंसाफ़ दिया जिन्हें राजा ने मिटाया था। और जब पिता ने उससे माफ़ी माँगी, तो उसने कहा — मैं तुम्हारी बेटी नहीं, तुम्हारे गुनाहों की गवाह हूँ।"
+        "title": "Jis beti ne apne hi baap ka raj palat diya #Shorts",
+        "text": "Raja ne apne takht ke liye poora shehar jala diya tha. Sirf ek bachi bachi thi — uski apni beti. Usne qasam khai ke woh kabhi uska naam nahi legi. Bees saal baad ek nayi rani ne darbar sambhala. Usne ek ek kar ke un sab ko insaaf diya jinhein raja ne mitaya tha. Aur jab baap ne usse maafi maangi, to usne kaha — main tumhari beti nahi, tumhare gunaahon ki gawah hoon."
     },
     {
         "id": "GS09",
-        "title": "जिसने मौत को धोखा दिया — तीन बार #Shorts",
-        "text": "पहली बार वह नदी में डूबा — किसी ने बाहर खींच लिया। दूसरी बार जंगल में ज़हर मिला — शरीर ने मना कर दिया। तीसरी बार तलवार सीने के ठीक ऊपर आई — और रुक गई। मौत ने कहा, तुम्हारा समय नहीं आया। लेकिन सच यह था कि उस आदमी के पास अब भी एक काम बाक़ी था, जो सिर्फ़ वही कर सकता था। कुछ लोग मरते नहीं, क्योंकि दुनिया को अभी उनकी ज़रूरत है।"
+        "title": "Jisne maut ko dhoka diya — teen baar #Shorts",
+        "text": "Pehli baar woh nadi mein dooba — kisi ne bahar khinch liya. Doosri baar jungle mein zeher mila — jism ne mana kar diya. Teesri baar talwar seene ke theek upar aayi — aur ruk gayi. Maut ne kaha, tumhara waqt nahi aaya. Lekin sach yeh tha ke us aadmi ke paas ab bhi ek kaam baqi tha, jo sirf wahi kar sakta tha. Kuch log marte nahi, kyunki duniya ko abhi unki zaroorat hai."
     },
     {
         "id": "GS10",
-        "title": "आख़िरी दिन जब गाँव ने अपने हीरो को पहचाना #Shorts",
-        "text": "पूरे गाँव ने उसे पागल कहा। वह हर रोज़ पहाड़ पर जाता और अकेले पत्थर तोड़ता रहता। लोग हँसते, बच्चे पीछे भागते। लेकिन जिस दिन पहाड़ से बाढ़ आई, वही पत्थरों का ढेर गाँव को बचाने वाली दीवार बन गया। तब किसी ने उसका नाम पूछा। वह मुस्कुराया और चला गया। असली हीरो वह नहीं जो पहचान चाहता है, बल्कि वह है जो बिना पहचान के भी काम करता है।"
+        "title": "Aakhri din jab gaon ne apne hero ko pehchaana #Shorts",
+        "text": "Poore gaon ne use paagal kaha. Woh har roz pahaad par jata aur akele patthar todta rehta. Log hanste, bachche peeche bhaagte. Lekin jis din pahaad se baadh aayi, wahi pattharon ka dher gaon ko bachane wali deewar ban gaya. Tab kisi ne uska naam poocha. Woh muskuraaya aur chala gaya. Asli hero woh nahi jo pehchaan chahta hai, balki woh hai jo bina pehchaan ke bhi kaam karta hai."
     },
 ]
 
@@ -127,16 +127,19 @@ def generate_shorts(n=5):
     try:
         from llm_fallback import call_pollinations
         prompt = (
-            f"Write {n} original Hindi (Devanagari) YouTube Shorts scripts. "
+            f"Write {n} original Roman Urdu YouTube Shorts scripts. "
             "Each is an emotionally charged moral story with a twist ending and 70-95 words "
             "of spoken narration. Mix themes: betrayal by loved ones, a comeback after being "
             "humiliated, family sacrifice, destiny, justice, hidden power. "
+            "Write narration in Roman Urdu (Latin letters) mixed with common English/Hindi "
+            "words, the way Pakistani storytelling channels speak. Do NOT use Devanagari or "
+            "Urdu script anywhere. "
             "Return ONLY a JSON object: "
             '{"shorts": [{"title": "... #Shorts", "text": "..."}]} '
-            "No markdown, no English narration, no extra keys."
+            "No markdown, no extra keys."
         )
         data = call_pollinations(
-            "You are a viral Hindi YouTube Shorts scriptwriter.",
+            "You are a viral Roman Urdu YouTube Shorts scriptwriter.",
             prompt, temperature=0.95, max_tokens=1500, expect_json=True)
         items = data.get("shorts") if isinstance(data, dict) else None
         out = []
@@ -391,19 +394,19 @@ def upload_short(path, short):
 
     desc = (
         f"{short['title'].replace(' #Shorts', '')}\n\n"
-        f"Anime-style story short in Hindi.\n\n{DISCLOSURE}\n\n"
+        f"Anime-style story short in Roman Urdu.\n\n{DISCLOSURE}\n\n"
         f"Watch the full series: https://www.youtube.com/@MotionDraftStudio\n"
         f"Affiliate: https://www.amazon.in{AFFILIATE}\n\n"
-        "#Shorts #MotionDraftShorts #AnimeRecap #HindiStories"
+        "#Shorts #MotionDraftShorts #AnimeRecap #RomanUrduStories"
     )
     body = {
         "snippet": {
             "title": short["title"][:100],
             "description": desc[:4900],
-            "tags": ["Shorts", "MotionDraftShorts", "anime recap hindi", "hindi kahani",
+            "tags": ["Shorts", "MotionDraftShorts", "anime recap roman urdu", "roman urdu kahani",
                      "story shorts", "MotionDraftStudio"],
             "categoryId": "24",
-            "defaultLanguage": "hi",
+            "defaultLanguage": "en",
         },
         "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False},
     }
@@ -457,6 +460,18 @@ def main():
             save_state(state)
             return
         budget = min(PER_RUN, left)
+        # Never start more builds than the YouTube project can still pay for:
+        # each upload costs UPLOAD_UNITS and the API rejects the overflow.
+        try:
+            import quota_ledger as _ql
+            slots = max(0, (_ql.DAILY_UNITS - _ql.used_units()) // _ql.UPLOAD_UNITS)
+            budget = min(budget, slots)
+            if budget <= 0:
+                log("YouTube quota ledger: " + _ql.summary())
+                log("no quota slots left today - shorts skipped, will retry next cron slot")
+                return
+        except Exception as e:
+            log("quota budget check skipped:", e)
     else:
         budget = PER_RUN
 

@@ -57,17 +57,17 @@ jobs:
           git reset --hard FETCH_HEAD
 
 
-      - name: Daily upload gate (5/day)
+      - name: Daily upload gate (3/day)
         id: gate
         env:
-          DAILY_UPLOAD_LIMIT: "5"
-          # The 5/day cap plus the repo-wide concurrency queue prevent
-          # duplicates; no extra spacing, so 5 longs can finish the same day.
+          DAILY_UPLOAD_LIMIT: "3"
+          # The 3/day cap plus the repo-wide concurrency queue prevent
+          # duplicates; no extra spacing, so 3 longs can finish the same day.
           UPLOAD_GAP_MINUTES: "0"
           DAILY_UPLOAD_FORCE: ${{ inputs.force || 'false' }}
-          # From 2026-12-11 (quota day) the channel goes to 5 longs/day.
-          # Today it stays at 1 so the 5 Shorts still fit in the shared quota.
-          FIVE_LONG_START: "2026-12-11"
+          # From 2026-12-11 (quota day) the channel runs 3 longs/day
+          # permanently. Today it stays at 1 so the 5 Shorts still fit.
+          THREE_LONG_START: "2026-12-11"
           PRE_START_LIMIT: "1"
         run: python3 daily_gate.py check
 
@@ -136,7 +136,7 @@ jobs:
       - name: Record daily upload
         if: success() && steps.gate.outputs.run == 'true'
         env:
-          FIVE_LONG_START: "2026-12-11"
+          THREE_LONG_START: "2026-12-11"
           PRE_START_LIMIT: "1"
           UPLOAD_MARKER: work/uploaded.json
         run: python daily_gate.py record

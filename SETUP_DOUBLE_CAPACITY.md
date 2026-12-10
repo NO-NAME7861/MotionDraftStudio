@@ -1,7 +1,7 @@
 # One-time setup: double upload capacity + reliable LLM
 
 The channel can upload at most **6 videos/day** on one Google Cloud project:
-10,000 quota units/day ÷ 1,600 units per upload = 6. To run **5 long videos
+10,000 quota units/day ÷ 1,600 units per upload = 6. To run **3 long videos
 and 5 Shorts every day**, the Shorts pipeline needs its own project token.
 
 Everything is already coded: if the repository secret `SHORTS_TOKEN_JSON`
@@ -78,7 +78,7 @@ secret in `NO-NAME7861/ahsin-ikhlaq`.
 
 | Pipeline | Project | Uploads/day |
 |---|---|---|
-| Long videos (daily + series) | main `YOUTUBE_TOKEN_JSON` | up to 5 |
+| Long videos (daily + series) | main `YOUTUBE_TOKEN_JSON` | up to 3 |
 | Shorts | dedicated `SHORTS_TOKEN_JSON` | up to 5 |
 
 The shared quota ledger (`state/quota_ledger.json`) records every upload, so no

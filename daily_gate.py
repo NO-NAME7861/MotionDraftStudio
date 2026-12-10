@@ -24,16 +24,16 @@ from pathlib import Path
 import quota_ledger
 
 STATE = Path(__file__).parent / "state" / "daily_uploads.json"
-LIMIT = int(os.environ.get("DAILY_UPLOAD_LIMIT", "5"))
+LIMIT = int(os.environ.get("DAILY_UPLOAD_LIMIT", "3"))
 GAP_MIN = int(os.environ.get("UPLOAD_GAP_MINUTES", "165"))
 SAFETY_UNITS = int(os.environ.get("QUOTA_SAFETY_UNITS", "100"))
 FORCE = os.environ.get("DAILY_UPLOAD_FORCE", "false").lower() == "true"
 
-# 5-long rollout: before FIVE_LONG_START (a quota day, YYYY-MM-DD) the gate
+# 3-long rollout: before THREE_LONG_START (a quota day, YYYY-MM-DD) the gate
 # keeps the old single-long behaviour so the day's Shorts batch still fits in
 # the shared 10,000-unit project quota.
 PRE_START_LIMIT = int(os.environ.get("PRE_START_LIMIT", "1"))
-FIVE_LONG_START = os.environ.get("FIVE_LONG_START", "").strip()
+THREE_LONG_START = os.environ.get("THREE_LONG_START", "").strip()
 
 # When set, record only if the renderer actually uploaded (marker file).
 UPLOAD_MARKER = os.environ.get("UPLOAD_MARKER", "").strip()
@@ -44,7 +44,7 @@ def now():
 
 
 def effective_limit(today):
-    if FIVE_LONG_START and today < FIVE_LONG_START:
+    if THREE_LONG_START and today < THREE_LONG_START:
         return min(LIMIT, PRE_START_LIMIT)
     return LIMIT
 
