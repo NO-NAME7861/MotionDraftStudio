@@ -14,7 +14,7 @@ on:
       count:
         description: "How many pending shorts to build+upload"
         required: false
-        default: "5"
+        default: "4"
         type: string
       dry_run:
         description: "Build only (no upload, no state change)"
@@ -79,8 +79,8 @@ jobs:
       - name: Build and upload shorts
         env:
           TTS_VOICE: "en-IN-NeerjaExpressiveNeural"
-          SHORTS_PER_RUN: ${{ inputs.count || '5' }}
-          SHORTS_DAILY_LIMIT: ${{ inputs.burst == true && '50' || '5' }}
+          SHORTS_PER_RUN: ${{ inputs.count || '4' }}
+          SHORTS_DAILY_LIMIT: ${{ inputs.burst == true && '50' || '4' }}
           # Never spend upload slots that today's 5 longs still need.
           LONG_DAILY_LIMIT: "5"
           # One long costs 1700 units (insert + thumbnail + playlist).

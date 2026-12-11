@@ -57,6 +57,10 @@ def reserved_long_slots(today):
     """Upload slots the longs still need today (not yet recorded as uploaded)."""
     if LONG_DAILY_LIMIT <= 0:
         return 0
+    # A dedicated Shorts project has its own 10,000 units, so only reserve
+    # when Shorts and longs share the same project.
+    if os.environ.get("QUOTA_BUCKET", "main").strip().lower() != "main":
+        return 0
     # Longs are dispatched between 08:00 and 21:00 UTC only; outside that
     # window a pending long cannot run, so Shorts may use the free slots.
     if not (8 <= datetime.now(timezone.utc).hour < 21):
