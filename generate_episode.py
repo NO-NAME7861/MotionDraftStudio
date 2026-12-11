@@ -183,7 +183,7 @@ def _generate_once(sys_prompt, user_prompt, row=None):
     try:
         meta_prompt = user_prompt + (
             "\n\nReturn ONLY a JSON object with keys title, description, tags, moral, "
-            "image_prompts, thumbnail_prompt. Do NOT include narration."
+            "image_prompts, thumbnail_prompt, thumbnail_text. Do NOT include narration."
         )
         meta = call_pollinations(sys_prompt, meta_prompt, temperature=0.8, max_tokens=1200)
         if not isinstance(meta, dict):
@@ -231,7 +231,8 @@ def call_llm(row):
  "moral": "one sentence",
  "narration": "5500-6500 words continuous narration, written in a Roman Urdu + English + Hindi mixed style (native-written Roman Urdu sentences with English/Hindi verb phrases - like popular Pakistani YouTube storytelling: 'agar aap ne suno to...', 'wo larki sach mein hero ban gyi'). Suited for one warm female voice. Devanagari script NOT used. ABSOLUTE MINIMUM 5200 words, NEVER fewer. Structure it in 14-18 scenes with slow pacing, dramatic peaks, quiet contemplation, and emotional beats. Every scene should land emotionally. MUST end with the explicit moral.",
  "image_prompts": ["20 SHORT prompts, each: {style_req}, cinematic, dramatic lighting, <scene description>"],
- "thumbnail_prompt": "one dramatic prompt for a 16:9 thumbnail in {thumbnail_desc}"
+ "thumbnail_prompt": "one dramatic prompt for a 16:9 thumbnail in {thumbnail_desc}",
+ "thumbnail_text": "2-3 ALL-CAPS words for the thumbnail, max 18 characters, the strongest hook (e.g. 'CURSED CAT', 'DEAF VIOLINIST', 'BROKE CARPENTER')"
 }}
 
 Episode brief (topic + moral):
@@ -281,6 +282,12 @@ Moral: {row['moral']}"""
             ep, words = ep2, w2
     if words < MIN_WORDS:
         log(f"WARNING: narration still only {words} words after retries - video will be shorter than 40 min")
+    # 2-3 word thumbnail hook: the model usually returns it; otherwise take the
+    # first words of the title so the thumbnail is never text-less.
+    hook = (ep.get("thumbnail_text") or "").strip().upper()
+    if not hook:
+        hook = " ".join((ep.get("title") or row.get("topic", "")).split("|")[0].split()[:3]).upper()
+    ep["thumbnail_text"] = hook[:20]
     return ep
 
 # ---------------------------------------------------------------- 2. images
@@ -647,6 +654,24 @@ def main():
     thumb = WORK / "thumb.png"
     gen_image(ep.get("thumbnail_prompt", prompts[0]) + (", chinese animation style, dramatic, cinematic" if STYLE_EFFECTIVE == "chinese" else ", Japanese 2D anime style, dramatic, cinematic"), thumb, seed0 + 999)
 
+    # CTR thumbnail: big readable hook + channel tag, watermark covered.
+    upload_thumb = thumb
+    try:
+        from make_thumbnail import create_thumbnail
+        thumb_ctr = WORK / "thumb_ctr.jpg"
+        create_thumbnail(
+            thumb_ctr,
+            bg=str(thumb),
+            line1=ep.get("thumbnail_text", ""),
+            line2="AI ANIME RECAP",
+            line3="FULL STORY",
+            tag="MOTIONDRAFT",
+        )
+        upload_thumb = thumb_ctr
+        log(f"CTR thumbnail built: {ep.get('thumbnail_text', '')}")
+    except Exception as e:
+        log(f"thumbnail text overlay skipped: {str(e)[:120]}")
+
     out_mp4 = WORK / f"episode_{row['id']}.mp4"
     build_video(image_paths, mp3, srt, out_mp4, thumb)
 
@@ -683,7 +708,7 @@ def main():
         log("DRY_RUN/UPLOAD=0 - skipping upload. Video at:", out_mp4)
         return
 
-    vid = youtube_upload(ep, out_mp4, thumb)
+    vid = youtube_upload(ep, out_mp4, upload_thumb)
     if not vid:
         log("no upload happened - leaving the episode for the next slot")
         return
