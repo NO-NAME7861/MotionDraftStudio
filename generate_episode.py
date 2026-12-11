@@ -503,7 +503,7 @@ def youtube_upload(ep, mp4, thumbnail):
     log(f"uploaded: https://youtu.be/{vid}")
     try:
         import quota_ledger
-        quota_ledger.record_upload()
+        quota_ledger.record_upload(units=1700)  # insert + thumbnail.set + playlist insert
         log("quota ledger: " + quota_ledger.summary())
     except Exception as e:
         log("quota ledger skipped:", e)

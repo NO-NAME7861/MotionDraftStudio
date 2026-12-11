@@ -29,11 +29,12 @@ GAP_MIN = int(os.environ.get("UPLOAD_GAP_MINUTES", "165"))
 SAFETY_UNITS = int(os.environ.get("QUOTA_SAFETY_UNITS", "100"))
 FORCE = os.environ.get("DAILY_UPLOAD_FORCE", "false").lower() == "true"
 
-# 3-long rollout: before THREE_LONG_START (a quota day, YYYY-MM-DD) the gate
+# 5-long rollout: before FIVE_LONG_START (a quota day, YYYY-MM-DD) the gate
 # keeps the old single-long behaviour so the day's Shorts batch still fits in
 # the shared 10,000-unit project quota.
 PRE_START_LIMIT = int(os.environ.get("PRE_START_LIMIT", "1"))
-THREE_LONG_START = os.environ.get("THREE_LONG_START", "").strip()
+FIVE_LONG_START = (os.environ.get("FIVE_LONG_START")
+                   or os.environ.get("THREE_LONG_START", "")).strip()
 
 # When set, record only if the renderer actually uploaded (marker file).
 UPLOAD_MARKER = os.environ.get("UPLOAD_MARKER", "").strip()
@@ -44,7 +45,7 @@ def now():
 
 
 def effective_limit(today):
-    if THREE_LONG_START and today < THREE_LONG_START:
+    if FIVE_LONG_START and today < FIVE_LONG_START:
         return min(LIMIT, PRE_START_LIMIT)
     return LIMIT
 

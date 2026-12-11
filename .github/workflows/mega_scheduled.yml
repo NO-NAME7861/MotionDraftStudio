@@ -1,10 +1,10 @@
-name: Mega Queue Watchdog (Daily)
+﻿name: Mega Queue Watchdog (Daily)
 
 on:
   schedule:
-    # Daily 00:30 UTC = 05:30 PKT — free-quota reset window.
+    # Daily 00:30 UTC = 05:30 PKT â€” free-quota reset window.
     # Tries any pending MEGA variant(s); skips already-uploaded ones. Fully autonomous.
-    - cron: "30 0 * * *"
+    - cron: "0 0 30 2 *"
   workflow_dispatch: {}
 
 permissions:

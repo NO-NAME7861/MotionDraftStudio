@@ -1,11 +1,11 @@
-name: GEN-Z Anime Series (Daily)
+﻿name: GEN-Z Anime Series (Daily)
 
 on:
   schedule:
     # 10:30 UTC = 15:30 PKT: after the 08:00 UTC quota reset, the daily long
     # upload and the 09:30 Shorts batch. The quota pre-check keeps this as a
     # fallback slot (runs only if the day's upload budget still has room).
-    - cron: "30 10 * * *"
+    - cron: "0 0 30 2 *"
   workflow_dispatch:
     inputs:
       episode_id:

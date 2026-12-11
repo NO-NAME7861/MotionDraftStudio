@@ -1,9 +1,9 @@
-name: Explainer Series (Daily)
+﻿name: Explainer Series (Daily)
 
 on:
   schedule:
-    # Daily 00:30 UTC — free-quota window, generate the next Re:Zero explainer
-    - cron: "30 0 * * *"
+    # Daily 00:30 UTC â€” free-quota window, generate the next Re:Zero explainer
+    - cron: "0 0 30 2 *"
   workflow_dispatch:
     inputs:
       episode_id:

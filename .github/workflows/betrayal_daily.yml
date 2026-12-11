@@ -1,10 +1,10 @@
-name: Betrayal Chronicles (Daily)
+﻿name: Betrayal Chronicles (Daily)
 
 on:
   schedule:
     # 12:30 UTC = 17:30 PKT. Quota-gate skips this slot when the day's
     # 6-upload budget is already used by Re:Zero / GEN-Z / Shorts.
-    - cron: "30 12 * * *"
+    - cron: "0 0 30 2 *"
   workflow_dispatch:
     inputs:
       episode_id:

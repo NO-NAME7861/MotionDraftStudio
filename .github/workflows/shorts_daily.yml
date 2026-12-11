@@ -81,6 +81,10 @@ jobs:
           TTS_VOICE: "en-IN-NeerjaExpressiveNeural"
           SHORTS_PER_RUN: ${{ inputs.count || '5' }}
           SHORTS_DAILY_LIMIT: ${{ inputs.burst == true && '50' || '5' }}
+          # Never spend upload slots that today's 5 longs still need.
+          LONG_DAILY_LIMIT: "5"
+          # One long costs 1700 units (insert + thumbnail + playlist).
+          YOUTUBE_UPLOAD_UNITS: "1700"
           SHORTS_IMAGES: ${{ vars.SHORTS_IMAGES || '10' }}
           BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}
           BRAND_TEXT: ${{ vars.BRAND_TEXT || '' }}

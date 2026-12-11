@@ -35,6 +35,11 @@ if RATE and RATE[0] not in "+-":
     RATE = "+" + RATE  # edge-tts requires an explicit sign, e.g. +150%
 PER_RUN = int(os.environ.get("SHORTS_PER_RUN", "5"))
 DAILY_LIMIT = int(os.environ.get("SHORTS_DAILY_LIMIT", "5"))
+# Slots that the long-video pipeline still needs today. Shorts must never
+# spend them: with one Google project the channel can only afford 5 uploads
+# (5 longs = 8,500 units), so the longs always come first.
+LONG_DAILY_LIMIT = int(os.environ.get("LONG_DAILY_LIMIT", "0"))
+LONG_STATE_PATH = ROOT / "state" / "daily_uploads.json"
 N_IMAGES = int(os.environ.get("SHORTS_IMAGES", "10") or "10")
 BGM_TRACK = os.environ.get("BGM_TRACK", "epic_ambient")
 BRAND_TEXT = os.environ.get("BRAND_TEXT", "").strip()
@@ -46,6 +51,22 @@ DISCLOSURE = "⚠️ AI-generated visuals and AI narration. Story is original co
 
 class _PendingReview(Exception):
     """No real AI image was available for the whole shot - hold for manual review."""
+
+
+def reserved_long_slots(today):
+    """Upload slots the longs still need today (not yet recorded as uploaded)."""
+    if LONG_DAILY_LIMIT <= 0:
+        return 0
+    # Longs are dispatched between 08:00 and 21:00 UTC only; outside that
+    # window a pending long cannot run, so Shorts may use the free slots.
+    if not (8 <= datetime.now(timezone.utc).hour < 21):
+        return 0
+    try:
+        data = json.loads(LONG_STATE_PATH.read_text(encoding="utf-8"))
+        done = int(data.get("count", 0)) if data.get("date") == today else 0
+    except Exception:
+        done = 0
+    return max(0, LONG_DAILY_LIMIT - done)
 
 SHORTS = [
     {
@@ -439,15 +460,19 @@ def main():
     dry = "--dry-run" in sys.argv
     state = load_state()
     done = set(state.get("done", []))
+    today = datetime.now(timezone.utc).date().isoformat()
+    reserve = reserved_long_slots(today)
     try:
         import quota_ledger
-        if not dry and not quota_ledger.can_upload(1):
+        if not dry and not quota_ledger.can_upload(1 + reserve):
             log("YouTube quota ledger: " + quota_ledger.summary())
-            log("quota exhausted for today - shorts skipped, will retry next cron slot")
+            if reserve:
+                log(f"quota reserved for {reserve} remaining long upload(s) today - shorts skipped")
+            else:
+                log("quota exhausted for today - shorts skipped, will retry next cron slot")
             return
     except Exception as e:
         log("quota pre-check skipped:", e)
-    today = datetime.now(timezone.utc).date().isoformat()
     daily = state.get("daily") or {}
     if daily.get("date") != today:
         daily = {"date": today, "count": 0}
@@ -465,7 +490,11 @@ def main():
         try:
             import quota_ledger as _ql
             slots = max(0, (_ql.DAILY_UNITS - _ql.used_units()) // _ql.UPLOAD_UNITS)
+            reserve = reserved_long_slots(today)
+            slots = max(0, slots - reserve)
             budget = min(budget, slots)
+            if reserve:
+                log(f"reserved {reserve} upload slot(s) for remaining long videos today")
             if budget <= 0:
                 log("YouTube quota ledger: " + _ql.summary())
                 log("no quota slots left today - shorts skipped, will retry next cron slot")
@@ -527,7 +556,7 @@ def main():
             save_state(state)
             try:
                 import quota_ledger
-                quota_ledger.record_upload()
+                quota_ledger.record_upload(units=1650)  # insert + thumbnail.set
                 log("quota ledger: " + quota_ledger.summary())
             except Exception as e:
                 log("quota ledger skipped:", e)
