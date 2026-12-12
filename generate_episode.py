@@ -225,14 +225,14 @@ def call_llm(row):
     )
     user_prompt = f"""Write one complete episode in this exact JSON shape:
 {{
- "title": "concise YouTube title WITH STRONG HOOK at the start, max 70 chars; put the keyword + 'Chinese Animation Recap' or 'Japanese 2D Anime Recap' at the END of the title. Use concrete, vivid, meme-y hooks like: 'Underdog Who X'd To Y' / 'Broke Carpenter Outfoxed The Demon King' / 'Weak Cultivator Refused Heaven's Throne' / 'Merchant Who Fed A Plague City'. NEVER academic-sounding titles like 'The Poisoned Heir Surviving'. Always write as If Netflix show title; MORAL in brackets optional",
+ "title": "concise YouTube title with a STRONG curiosity hook at the start, max 70 chars. Concrete, vivid, meme-y phrasing like: 'Underdog Who X'd To Y' / 'Broke Carpenter Outfoxed The Demon King' / 'Weak Cultivator Refused Heaven's Throne'. NEVER academic-sounding titles. Do NOT add a generic suffix like 'Japanese 2D Anime Recap' or 'Chinese Animation Recap' - the title must stand alone like a Netflix show title, be unique, and never look templated. MORAL in brackets optional",
  "description": "2-3 sentences hook + 1 line moral + line: This video features AI-generated visuals and AI narration. + subscribe CTA, max 1000 chars",
  "tags": ["max 15 tags"],
  "moral": "one sentence",
  "narration": "5500-6500 words continuous narration, written in a Roman Urdu + English + Hindi mixed style (native-written Roman Urdu sentences with English/Hindi verb phrases - like popular Pakistani YouTube storytelling: 'agar aap ne suno to...', 'wo larki sach mein hero ban gyi'). Suited for one warm female voice. Devanagari script NOT used. ABSOLUTE MINIMUM 5200 words, NEVER fewer. Structure it in 14-18 scenes with slow pacing, dramatic peaks, quiet contemplation, and emotional beats. Every scene should land emotionally. MUST end with the explicit moral.",
  "image_prompts": ["20 SHORT prompts, each: {style_req}, cinematic, dramatic lighting, <scene description>"],
  "thumbnail_prompt": "one dramatic prompt for a 16:9 thumbnail in {thumbnail_desc}",
- "thumbnail_text": "2-3 ALL-CAPS words for the thumbnail, max 18 characters, the strongest hook (e.g. 'CURSED CAT', 'DEAF VIOLINIST', 'BROKE CARPENTER')"
+ "thumbnail_text": "2-3 ALL-CAPS words for the thumbnail, max 18 characters, a COMPLETE punchy phrase that creates curiosity (e.g. 'CURSED CAT', 'DEAF VIOLINIST', 'BROKE CARPENTER'). Never a cut-off sentence fragment, never the channel name, never generic words like AI/ANIME/RECAP"
 }}
 
 Episode brief (topic + moral):
