@@ -155,7 +155,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          python save_state.py --push state/episodes.json state/milestones.json state/daily_uploads.json state/quota_ledger.json
+          python save_state.py --push state/episodes.json state/milestones.json state/daily_uploads.json state/quota_ledger.json state/topic_history.json
 
       - name: Upload work artifacts for debugging
         if: always() && steps.gate.outputs.run == 'true'

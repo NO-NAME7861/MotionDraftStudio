@@ -3,15 +3,89 @@
 """
 Trend-based content picker: asks OpenRouter LLM to pick the NEXT trending topic
 for the channel (current anime/anime-recap buzz: new season, viral scene, meme arc,
-character journey...) and prints JSON {"topic": "...", "moral": "..."}.
-Used by the self-dev workflow so every episode is trend-driven instead of CSV-order.
+character journey...) and prints JSON {"topic": "...", "moral": "...", "franchise": "..."}.
+
+Dedupe: state/topic_history.json holds every topic the channel has published.
+The picker refuses the same franchise/series (and close paraphrases) for the last
+30 entries (~6 days at 5/day). Without this the LLM kept picking Dandadan's
+Turbo Granny arc four times in one day, which is why the videos got 0-7 views.
 
 Resilience: OPENROUTER_MODEL may be a comma-separated list. Every model is tried
 before giving up, so one rate-limited (429) model does not kill the run.
 """
-import os, sys, json, time, urllib.request
+import os, re, sys, json, time, urllib.request
+from datetime import datetime, timezone
+from pathlib import Path
 
 from llm_fallback import call_gemini, call_pollinations, gemini_available
+
+ROOT = Path(__file__).resolve().parent
+HISTORY = ROOT / "state" / "topic_history.json"
+
+# Title words that say nothing about the franchise; they must not trigger a
+# duplicate match. Franchise-defining words (dandadan, granny, villainess...)
+# are deliberately NOT in this list.
+STOPWORDS = {
+    "anime", "japanese", "chinese", "recap", "animation", "masterpiece",
+    "biggest", "explained", "trending", "viral", "season", "series",
+    "episode", "story", "final", "heart", "world", "power", "secret",
+    "revenge", "betrayal", "school", "cursed", "legend", "legendary",
+    "untold", "actually", "really", "becomes", "became", "obsessed",
+    "obsession", "fans", "rewrite", "shocking", "storyline",
+}
+
+
+def _norm(s):
+    return re.sub(r"[^a-z0-9]+", " ", str(s or "").lower()).strip()
+
+
+def _tokens(s):
+    return {w for w in _norm(s).split() if len(w) >= 6 and w not in STOPWORDS}
+
+
+def load_history():
+    try:
+        data = json.loads(HISTORY.read_text(encoding="utf-8"))
+        items = data.get("topics") or []
+        return [x for x in items if isinstance(x, dict) and x.get("topic")]
+    except Exception:
+        return []
+
+
+def recent(limit=30):
+    return load_history()[-limit:]
+
+
+def is_duplicate(topic, franchise):
+    """True when this franchise or a close paraphrase was already published."""
+    ft = _norm(franchise)
+    tt = _norm(topic)
+    for entry in recent():
+        ef = _norm(entry.get("franchise"))
+        et = _norm(entry.get("topic"))
+        if ft and (ft == ef or (len(ft) >= 5 and ft in et)):
+            return True
+        if ef and len(ef) >= 5 and ef in tt:
+            return True
+        if _tokens(topic) & _tokens(entry.get("topic")):
+            return True
+    return False
+
+
+def record(topic, franchise):
+    """Remember the pick immediately so the next run (and tomorrow) avoids it."""
+    data = {"topics": load_history()}
+    data["topics"].append({
+        "topic": topic,
+        "franchise": franchise,
+        "date": datetime.now(timezone.utc).date().isoformat(),
+    })
+    data["topics"] = data["topics"][-200:]
+    HISTORY.parent.mkdir(parents=True, exist_ok=True)
+    tmp = HISTORY.with_suffix(".tmp")
+    tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(HISTORY)
+
 
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "").strip()
 DEFAULT_MODELS = (
@@ -24,12 +98,30 @@ DEFAULT_MODELS = (
 MODELS = [m.strip() for m in os.environ.get("OPENROUTER_MODEL", DEFAULT_MODELS).split(",") if m.strip()]
 NICHET = os.environ.get("NICHET", "Japanese 2D anime / Chinese animation recap").strip()
 
+# Last-resort pool: well-known series, used only when every LLM keeps returning
+# a franchise that is already on the channel. Guarantees a fresh pick.
+FALLBACK = [
+    ("Solo Leveling", "The Weakest Hunter Who Refused To Stay Weak"),
+    ("Jujutsu Kaisen", "The Student Who Swallowed A Curse To Save A Friend"),
+    ("Demon Slayer", "The Brother Who Carried His Sister's Curse"),
+    ("Chainsaw Man", "The Boy Who Sold His Heart To A Chainsaw Devil"),
+    ("Spy x Family", "The Fake Family That Became Real"),
+    ("Vinland Saga", "The Warrior Who Chose A Life Without Revenge"),
+    ("Mushoku Tensei", "The Reborn Loser Who Refused To Waste His Second Life"),
+    ("Frieren", "The Immortal Who Learned To Mourn Humans"),
+    ("Overlord", "The Skeleton King Who Protected The Weak"),
+    ("One Punch Man", "The Strongest Man Who Wanted A Real Fight"),
+    ("Mob Psycho 100", "The Quiet Psychic Who Refused To Become A Monster"),
+    ("Hunter x Hunter", "The Boy Who Befriended His Enemy"),
+]
+
+
 def call_llm(model, sys_prompt, user_prompt):
     payload = json.dumps({
         "model": model,
         "messages": [{"role": "system", "content": sys_prompt},
                      {"role": "user", "content": user_prompt}],
-        "temperature": 0.8,
+        "temperature": 0.9,
         "max_tokens": 1500,
         "reasoning": {"enabled": False},
     }).encode()
@@ -50,70 +142,105 @@ def call_llm(model, sys_prompt, user_prompt):
         raise RuntimeError("no JSON in trend reply: " + content[:800])
     return json.loads(content[start:end + 1])
 
-def pick():
+
+def _clean(ep, provider):
+    topic = (ep.get("topic") or "").strip()
+    moral = (ep.get("moral") or "").strip()
+    franchise = (ep.get("franchise") or "").strip()
+    if not topic:
+        raise RuntimeError("empty topic: " + json.dumps(ep)[:300])
+    if not franchise:
+        # Derive a franchise label from the title before the first colon/dash.
+        franchise = re.split(r"[:—\-|]", topic, maxsplit=1)[0].strip()[:60]
+    if is_duplicate(topic, franchise):
+        raise RuntimeError(f"duplicate franchise/series ({franchise or '?'}): {topic[:100]}")
+    print(f"trend picked via {provider}", file=sys.stderr, flush=True)
+    return topic, moral, franchise
+
+
+def build_prompts(reject_note=""):
     sys_prompt = (
         f"You are a trend researcher and scriptwriter for the '{NICHET}' niche. "
         "Look at the CURRENT trending topics, viral moments, new-season hype, memes and fan discussions "
-        "in this niche RIGHT NOW (2026). Pick ONE fresh, trending story angle that people are searching for."
+        "in this niche RIGHT NOW (2026). Pick ONE fresh, trending story angle that people are searching for. "
+        "Rule: never pick the same franchise or series that the channel covered recently, and never pick "
+        "two videos about the same characters in a row. Variety is more important than chasing one meme."
     )
+    used = recent(20)
+    avoid = ""
+    if used:
+        lines = "\n".join(
+            f"- {e.get('topic')} (franchise: {e.get('franchise') or 'unknown'})" for e in used)
+        avoid = (
+            "\n\nThe channel already published these recent topics. DO NOT repeat them, do not make a close "
+            "paraphrase, do not pick the same franchise/series, and do not pick the same story from a different "
+            "angle. Choose a COMPLETELY different series from this list:\n" + lines
+        )
     user_prompt = (
         "Suggest ONE trending episode topic for the next video (in English). "
-        "Return ONLY valid JSON with keys: topic (short catchy phrase, max 80 chars), moral (one sentence lesson). "
-        "No markdown fences, no extra text."
+        "Return ONLY valid JSON with keys: topic (short catchy phrase, max 80 chars), "
+        "franchise (the exact anime/series name, e.g. \"Dandadan\"), "
+        "moral (one sentence lesson). No markdown fences, no extra text."
+        + avoid + reject_note
     )
+    return sys_prompt, user_prompt
+
+
+def pick(reject_note=""):
+    sys_prompt, user_prompt = build_prompts(reject_note)
     errors = []
     for model in MODELS:
         try:
-            ep = call_llm(model, sys_prompt, user_prompt)
-            topic = (ep.get("topic") or "").strip()
-            moral = (ep.get("moral") or "").strip()
-            if not topic:
-                raise RuntimeError("empty topic: " + json.dumps(ep)[:300])
-            print(f"trend picked via {model}", file=sys.stderr, flush=True)
-            return topic, moral
+            return _clean(call_llm(model, sys_prompt, user_prompt), model)
         except Exception as e:
             errors.append(f"{model}: {str(e)[:120]}")
-            print(f"  model {model} failed: {str(e)[:120]}", file=sys.stderr, flush=True)
+            print(f"  model {model} rejected: {str(e)[:120]}", file=sys.stderr, flush=True)
     # Gemini fallback (long quota, free tier)
     if gemini_available():
         try:
-            ep = call_gemini(sys_prompt, user_prompt, temperature=0.8, max_tokens=500)
-            topic = (ep.get("topic") or "").strip()
-            moral = (ep.get("moral") or "").strip()
-            if not topic:
-                raise RuntimeError("empty topic: " + json.dumps(ep)[:300])
-            print("trend picked via Gemini", file=sys.stderr, flush=True)
-            return topic, moral
+            return _clean(call_gemini(sys_prompt, user_prompt, temperature=0.9, max_tokens=500), "Gemini")
         except Exception as e:
             errors.append(f"gemini: {str(e)[:120]}")
-            print(f"  gemini failed: {str(e)[:120]}", file=sys.stderr, flush=True)
+            print(f"  gemini rejected: {str(e)[:120]}", file=sys.stderr, flush=True)
     # Pollinations: no key needed, short JSON only
     try:
-        ep = call_pollinations(sys_prompt, user_prompt, temperature=0.7, max_tokens=300)
-        topic = (ep.get("topic") or "").strip()
-        moral = (ep.get("moral") or "").strip()
-        if not topic:
-            raise RuntimeError("empty topic: " + json.dumps(ep)[:300])
-        print("trend picked via Pollinations", file=sys.stderr, flush=True)
-        return topic, moral
+        return _clean(call_pollinations(sys_prompt, user_prompt, temperature=0.8, max_tokens=300), "Pollinations")
     except Exception as e:
         errors.append(f"pollinations: {str(e)[:120]}")
-        print(f"  pollinations failed: {str(e)[:120]}", file=sys.stderr, flush=True)
+        print(f"  pollinations rejected: {str(e)[:120]}", file=sys.stderr, flush=True)
     raise RuntimeError("all providers failed -> " + " | ".join(errors))
+
+
+def fallback_pick():
+    used = {_norm(e.get("franchise")) for e in recent()}
+    for franchise, angle in FALLBACK:
+        if _norm(franchise) not in used:
+            print(f"trend fallback via curated pool: {franchise}", file=sys.stderr, flush=True)
+            return angle, "Strength is proven by the mercy you choose, not the enemies you crush.", franchise
+    franchise, angle = FALLBACK[0]
+    return angle, "Strength is proven by the mercy you choose, not the enemies you crush.", franchise
+
 
 if __name__ == "__main__":
     if not OPENROUTER_API_KEY and not gemini_available():
         print("OpenRouter key missing - trying Gemini/Pollinations fallback", file=sys.stderr, flush=True)
-    # 2 rounds: a fresh model rotation after a short pause usually clears a 429 burst.
+
+    reject_note = ""
+    picked = None
     for attempt in range(2):
         try:
-            topic, moral = pick()
-            print(json.dumps({"topic": topic, "moral": moral}))
-            sys.exit(0)
-        except SystemExit:
-            raise
+            picked = pick(reject_note)
+            break
         except Exception as e:
             print(f"trend pick failed (round {attempt + 1}): {e}", file=sys.stderr, flush=True)
-            if attempt < 1:
-                time.sleep(30)
-    sys.exit(1)
+            reject_note = ("\n\nYour previous suggestion was rejected because it repeated a franchise the "
+                           "channel already covered. Pick a different series entirely.")
+            if attempt == 0:
+                time.sleep(20)
+
+    if picked is None:
+        picked = fallback_pick()
+
+    topic, moral, franchise = picked
+    record(topic, franchise)
+    print(json.dumps({"topic": topic, "moral": moral, "franchise": franchise}))
