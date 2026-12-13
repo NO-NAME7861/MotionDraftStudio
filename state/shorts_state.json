@@ -1,13 +1,18 @@
 {
   "done": [
+    "GS01",
+    "GS02",
+    "GS03",
+    "GS04",
+    "GS05",
     "GS07",
     "GS08",
     "GS09"
   ],
-  "next": 3,
+  "next": 8,
   "daily": {
-    "date": "2026-12-10",
-    "count": 4
+    "date": "2026-12-13",
+    "count": 5
   },
   "library": []
 }
