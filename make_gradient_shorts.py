@@ -16,7 +16,7 @@ import os
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -51,6 +51,17 @@ DISCLOSURE = "⚠️ AI-generated visuals and AI narration. Story is original co
 
 class _PendingReview(Exception):
     """No real AI image was available for the whole shot - hold for manual review."""
+
+
+def quota_day():
+    """YouTube quota day: resets at midnight Pacific = 08:00 UTC in winter.
+
+    The daily Shorts cap must use this, not the UTC calendar date. Otherwise a
+    batch uploaded at 04:xx UTC is counted against the *next* quota day and
+    blocks that day's Shorts entirely (2026-12-14: 5 shorts at 04:14-04:48
+    blocked the whole day's 4-short batch).
+    """
+    return (datetime.now(timezone.utc) - timedelta(hours=8)).date().isoformat()
 
 
 def reserved_long_slots(today):
@@ -479,7 +490,7 @@ def main():
     dry = "--dry-run" in sys.argv
     state = load_state()
     done = set(state.get("done", []))
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = quota_day()
     reserve = reserved_long_slots(today)
     try:
         import quota_ledger
@@ -500,7 +511,7 @@ def main():
     if not dry:
         left = DAILY_LIMIT - int(daily.get("count", 0))
         if left <= 0:
-            log(f"daily cap reached ({daily['count']}/{DAILY_LIMIT} on {today} UTC) - nothing to do")
+            log(f"daily cap reached ({daily['count']}/{DAILY_LIMIT} on quota day {today}) - nothing to do")
             save_state(state)
             return
         budget = min(PER_RUN, left)
@@ -580,7 +591,7 @@ def main():
             except Exception as e:
                 log("quota ledger skipped:", e)
     if not dry:
-        log(f"daily count: {daily['count']}/{DAILY_LIMIT} ({today} UTC)")
+        log(f"daily count: {daily['count']}/{DAILY_LIMIT} (quota day {today})")
 
 
 if __name__ == "__main__":
