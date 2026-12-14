@@ -124,6 +124,21 @@ SHORTS = [
         "title": "Aakhri din jab gaon ne apne hero ko pehchaana #Shorts",
         "text": "Poore gaon ne use paagal kaha. Woh har roz pahaad par jata aur akele patthar todta rehta. Log hanste, bachche peeche bhaagte. Lekin jis din pahaad se baadh aayi, wahi pattharon ka dher gaon ko bachane wali deewar ban gaya. Tab kisi ne uska naam poocha. Woh muskuraaya aur chala gaya. Asli hero woh nahi jo pehchaan chahta hai, balki woh hai jo bina pehchaan ke bhi kaam karta hai."
     },
+    {
+        "id": "GS11",
+        "title": "Jis larki ki dua ne patthar ko zinda kar diya #Shorts",
+        "text": "Gaon ke mandir mein ek patthar ki murti thi jise koi nahi poojta tha. Ek yateem ladki roz uske paas baith kar apni dukh bhari kahani sunati thi. Log usse paagal kehte the. Lekin ek raat murti ki aankhon se aansu behe. Agli subah mandir ke darwaze par woh ladki nahi thi - uski jagah ek aurat khadi thi jo bees saal pehle lapata ho gayi thi. Patthar dua nahi sunta, lekin kabhi kabhi woh dil sun leta hai jo toot chuka ho."
+    },
+    {
+        "id": "GS12",
+        "title": "Jis shikari ne apni hi rooh ka shikaar kiya #Shorts",
+        "text": "Woh shikari tha jo kisi bhi jaanwar ko zinda nahi chhodta tha. Ek din usne ek safed hiran dekha jiske seeng sone ke the. Usne teer chalaya, hiran bhaaga, aur woh uske peeche jungle mein utar gaya. Ghanton baad usne apna chehra paani mein dekha - uski aankhein hiran jaisi ho chuki thin. Usne apni hi rooh ka shikaar kar liya tha. Jo dusron ka dard nahi samajhta, ek din woh khud us dard mein badal jata hai."
+    },
+    {
+        "id": "GS13",
+        "title": "Jisne apni yaadon ka sauda kiya #Shorts",
+        "text": "Ek gareeb ladke ko jadugar ne kaha - mujhe apni sab se pyari yaadein de do, badle mein main tumhe duniya ki daulat de dunga. Ladke ne apni maa ki yaadein bech din. Woh ameer ban gaya, bada ghar khareeda. Lekin har raat woh ek aurat ke rone ki awaaz sunta tha jise woh pehchanta nahi tha. Ek din uski maa ki maut ki khabar aayi. Usne apni maa ko pehchana bhi nahi. Daulat woh khareed sakti hai jo tumhare paas hai, lekin woh nahi jo tumhe insaan banata hai."
+    },
 ]
 
 
