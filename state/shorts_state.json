@@ -1,5 +1,9 @@
 {
   "done": [
+    "GEN17972498900",
+    "GEN17972498901",
+    "GEN17972498902",
+    "GEN17972498903",
     "GS01",
     "GS02",
     "GS03",
@@ -14,10 +18,36 @@
     "GS12",
     "GS13"
   ],
-  "next": 13,
+  "next": 17,
   "daily": {
-    "date": "2026-12-13",
-    "count": 5
+    "date": "2026-12-14",
+    "count": 4
   },
-  "library": []
+  "library": [
+    {
+      "id": "GEN17972498900",
+      "title": "Bhai Ka Aakhri Dhoka #Shorts",
+      "text": "Jab Ayaan ki dukaan jali, usne apne bhai Saad se madad maangi. Saad ne kandha thapthapaya, magar raat ko insurance ke paison ke liye khud aag lagane ka raaz chhupa diya. Ayaan ne kuch nahi kaha, bas apni maa ki purani silai machine uthai aur phir se kaam shuru kar diya. Saal guzra, woh shehar ka mashhoor designer ban gaya. Opening par Saad maafi maangne aaya. Ayaan ne usay maaf kiya, phir machine ki drawer kholi: andar woh tasveer thi jis mein Saad maachis pakray tha. \u201cMaafi tumhari, bhai\u2026 magar sach sab ke saamne.\u201d"
+    },
+    {
+      "id": "GEN17972498901",
+      "title": "Jis Par Sab Hanstay Thay #Shorts",
+      "text": "School reunion mein Bilal ko uske purane classmates ne phir gareeb keh kar hansaya. Kisi ne yaad dilaya, \u201cTum toh hamesha fail hotay thay!\u201d Bilal muskura kar chup raha. Sab ko laga woh sharminda hai, lekin stage par principal ne usay award dene ke liye bulaya. Bilal ab usi school ka sab se bara donor tha. Usne kaha, \u201cMain apni kamyabi dikhane nahi, ek wada poora karne aaya hoon.\u201d Phir usne principal ko apne walid ki diary di. Aakhri safhay par likha tha: \u201cMere bete ko kabhi neecha mat samajhna.\u201d Aur principal ki aankhon mein aansu aa gaye."
+    },
+    {
+      "id": "GEN17972498902",
+      "title": "Maa Ki Chup Qurbani #Shorts",
+      "text": "Zara ko lagta tha uski maa uske sapnon ki dushman hai. Jab usay singing contest ka chance mila, maa ne fees dene se inkaar kar diya. Gusse mein Zara ghar chhor kar chali gayi. Saalon baad woh famous singer bani, magar maa uski pehli concert mein nahi aayi. Show ke baad usay ek purana lifafa mila: andar maa ke bechay hue zevar ki receipt aur contest ki fee ka proof tha. Maa ne usay roka nahi tha\u2014apni dawa chhor kar uska ticket khareeda tha. Zara ghar bhaagi, par maa muskura kar boli, \u201cBas tera gaana sun liya\u2026 ab sukoon se jaungi.\u201d"
+    },
+    {
+      "id": "GEN17972498903",
+      "title": "Qismat Ka Band Darwaza #Shorts",
+      "text": "Naukri ke interview mein Hamza ko uske phatay jooton ki wajah se reject kar diya gaya. Woh udaas ghar laut raha tha ke raste mein ek buzurg ki girti hui dawa utha kar de di. Buzurg ne sirf itna kaha, \u201cKal phir koshish karna.\u201d Agle din wahi company usay dobara bulane lagi. Pata chala, buzurg company ke malik thay, magar unhon ne Hamza ko pehchana nahi tha\u2014bas uska imandaar dil dekha. Hamza job par pohancha toh malik ne kaha, \u201cQismat darwaza kholti hai, beta\u2026 lekin andar tumhara kirdar le jata hai.\u201d"
+    },
+    {
+      "id": "GEN17972498904",
+      "title": "Chowkidar Ka Asal Chehra #Shorts",
+      "text": "Ameer Malik roz apne office ke chowkidar Kareem ko zaleel karta: \u201cTumhari aukaat gate tak hi hai.\u201d Ek din company ka server hack ho gaya aur sab ka data chori hone laga. IT team nakaam hui, tab Kareem ne foran system band kar ke attack rok diya. Sab hairan thay. Malik ne poocha, \u201cTumhein yeh sab kaise aata hai?\u201d Kareem ne apna purana ID card dikhaya\u2014woh kabhi isi company ka lead security engineer tha. Apne marhoom bete ke ilaaj ke liye qarz liya, job gayi, phir yahin guard ban gaya. Malik ne sir jhuka diya: \u201cAaj company ko guard ne bachaya.\u201d"
+    }
+  ]
 }
