@@ -16,7 +16,7 @@ import urllib.request
 
 GEMINI_KEYS = [k.strip() for k in os.environ.get("GEMINI_API_KEY", "").replace(";", ",").split(",") if k.strip()]
 GEMINI_MODELS = [m.strip() for m in os.environ.get(
-    "GEMINI_MODELS", "gemini-2.5-flash,gemini-2.5-flash-lite").split(",") if m.strip()]
+    "GEMINI_MODELS", "gemini-3.5-flash,gemini-3.5-flash-lite,gemini-3-flash-preview").split(",") if m.strip()]
 POLLINATIONS_URL = "https://text.pollinations.ai/openai"
 POLLINATIONS_MODEL = os.environ.get("POLLINATIONS_MODEL", "openai-fast").strip()
 POLLINATIONS_INTERVAL = int(os.environ.get("POLLINATIONS_INTERVAL", "46"))

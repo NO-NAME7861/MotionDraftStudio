@@ -169,14 +169,13 @@ def save_state(state):
 
 
 def generate_shorts(n=5):
-    """Write fresh short scripts with the no-key Pollinations fallback.
+    """Write fresh short scripts with Gemini (free tier) or Pollinations.
 
-    One call returns all n scripts, so the whole batch costs a single
-    45-second anonymous rate-limit slot. Returns [] on any failure so the
+    One call returns all n scripts. Returns [] on any failure so the
     workflow never breaks just because generation was unavailable.
     """
     try:
-        from llm_fallback import call_pollinations
+        from llm_fallback import call_pollinations, call_gemini, gemini_available
         prompt = (
             f"Write {n} original Roman Urdu YouTube Shorts scripts. "
             "Each is an emotionally charged moral story with a twist ending and 70-95 words "
@@ -189,9 +188,20 @@ def generate_shorts(n=5):
             '{"shorts": [{"title": "... #Shorts", "text": "..."}]} '
             "No markdown, no extra keys."
         )
-        data = call_pollinations(
-            "You are a viral Roman Urdu YouTube Shorts scriptwriter.",
-            prompt, temperature=0.95, max_tokens=1500, expect_json=True)
+        data = None
+        if gemini_available():
+            try:
+                data = call_gemini(
+                    "You are a viral Roman Urdu YouTube Shorts scriptwriter.",
+                    prompt, temperature=0.95, max_tokens=4000)
+                log("generated shorts via Gemini")
+            except Exception as e:
+                log(f"Gemini script generation failed: {str(e)[:160]}")
+        if data is None:
+            data = call_pollinations(
+                "You are a viral Roman Urdu YouTube Shorts scriptwriter.",
+                prompt, temperature=0.95, max_tokens=1500, expect_json=True)
+            log("generated shorts via Pollinations")
         items = data.get("shorts") if isinstance(data, dict) else None
         out = []
         stamp = int(time.time())
@@ -205,7 +215,7 @@ def generate_shorts(n=5):
                 "title": title,
                 "text": text,
             })
-        log(f"generated {len(out)} fresh shorts via Pollinations")
+        log(f"generated {len(out)} fresh shorts")
         return out[:n]
     except Exception as e:
         log(f"short generation failed: {str(e)[:180]}")
