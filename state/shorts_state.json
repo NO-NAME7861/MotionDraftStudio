@@ -15,6 +15,10 @@
     "GEN17973978862",
     "GEN17973978863",
     "GEN17973978864",
+    "GEN17974244850",
+    "GEN17974244851",
+    "GEN17974244852",
+    "GEN17974244853",
     "GS01",
     "GS02",
     "GS03",
@@ -29,10 +33,10 @@
     "GS12",
     "GS13"
   ],
-  "next": 28,
+  "next": 32,
   "daily": {
     "date": "2026-12-16",
-    "count": 1
+    "count": 5
   },
   "library": [
     {
@@ -109,6 +113,31 @@
       "id": "GEN17973978864",
       "title": "Chhupi Qudrat #Shorts",
       "text": "Sari basti us langre faqeer ka mazak udati thi, koi usay apahij kehta toh koi bheekh de kar zaleel karta. Ek raat achanak aisi aag lagi ke sab ke ghar jalne lage, log jaan bachane ke liye bhagne lage. Kisi ko rasta nahi mil raha tha, sab taraf andhera aur dhuwaan tha. Wahi langre faqeer ne sab ko aage lagaya aur ek chhupe huay raaste se sab ko mehfooz jagah nikal liya. Subah sab ko pata chala ke wo apahij nahi tha, balki us basti ka akela wahi maseeha tha jis ki wo roz be-izzati karte thay."
+    },
+    {
+      "id": "GEN17974244850",
+      "title": "Dost Ka Dhoka Aur Asli Insaaf #Shorts",
+      "text": "Sameer ne apne sab se pyare dost Bilal par andha bharosa kiya aur apna saara business uske naam kar diya. Lekin Bilal ne dhoka de kar sab kuch chheen liya aur Sameer ko sadak par chhod diya. Log Sameer par hanse, lekin usne haar nahi maani. Dus saal baad, Bilal kangaal ho gaya aur ek badi company me peon ki job ke liye interview dene gaya. Jab CEO ke cabin ka darwaza khula, toh samne Sameer baitha tha. Sameer ne muskura kar kaha, Dost, aaj tumhari majboori ne tumhe justice ke samne khada kar diya."
+    },
+    {
+      "id": "GEN17974244851",
+      "title": "Gareeb Waiter Ka Khamosh Badla #Shorts",
+      "text": "Ek mehngay restaurant me ek gareeb waiter se pani ka glass gir gaya. Restaurant ke maalik aur ameer customer ne sab ke samne us par chilla kar uski behurmati ki aur usko naukri se nikal diya. Wo ladka bina kuch boley aanso poonch kar wahan se chala gaya. Aath saal baad, wohi banda us restaurant ko khareedne aaya. Maalik ne hairan ho kar poocha, Tum itne ameer kaise bane? Usne jawaab diya, Jis din aapne mujhe zaleel kiya tha, us din maine apna waqt nahi, apna naseeb badalna shuru kiya tha."
+    },
+    {
+      "id": "GEN17974244852",
+      "title": "Bhai Ki Qurbani Aur Sachi Izzat #Shorts",
+      "text": "Bade bhai ne apni poori jawani mechanic ki dukaan par kaat di taake chhota bhai doctor ban sake. Graduation wale din, chhote bhai ko apne gande kapdon wale bhai ko doston ke samne dikhane me sharm aayi. Usne bade bhai se kaha, Aap bahar hi ruko. Kuch der baad stage par jab chief guest ne naye doctor ko award diya, toh unhone kaha, Ye award is doctor ko nahi, balki bahar khade us mechanic ko jata hai jisne meri beti ki jaan bachai thi. Chhota bhai sharm se paani paani ho gaya."
+    },
+    {
+      "id": "GEN17974244853",
+      "title": "Boorhey Ghadi Saaz Ka Chhupa Raaz #Shorts",
+      "text": "Mohalle ke log ek boorhey ghadi saaz ko bechara aur kamzoor samajhte the. Ek din ek zalam gundey ne aakar uski chhoti si dukaan par qabza karne ki koshish ki aur boorhey ko zameen par gira diya. Boorhey ne khamoshi se apni jeb se ek purana medal nikala aur us par se dhool saaf ki. Wo koi aam aadmi nahi, balki retired Special Forces commando tha. Ek hi second me usne gundey ko zameen par patak diya. Tab sabko samajh aaya ki khamosh sher ko kabhi kamzoor samajhne ki galti nahi karni chahiye."
+    },
+    {
+      "id": "GEN17974244854",
+      "title": "Sauteli Maa Aur Yateem Beta #Shorts",
+      "text": "Sauteli maa ne apne sagey betay ke chakkar me yateem stepson ko ghar se nikal diya aur saari jaydad apne betay ke naam kar di. Saal guzar gaye. Jab maa ko ek khatarnak bimari hui, toh uske sagey betay ne hospital ke kharche ke dar se usse munh mod liya aur akela chhod diya. Tabhi wahan wohi stepson aaya jise usne beghar kiya tha. Usne saare bills pay kiye aur bola, Maa, aapne mujhe ghar se nikala tha, lekin mere dil se apni jagah kabhi nahi nikaal saki."
     }
   ]
 }
