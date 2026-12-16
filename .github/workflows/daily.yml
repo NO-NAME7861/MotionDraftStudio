@@ -46,7 +46,9 @@ concurrency:
 jobs:
   generate-and-upload:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    # 3-hour video: TTS + images + two full-length encodes. GitHub's hard
+    # maximum is 6 hours, so use all of it.
+    timeout-minutes: 360
 
     steps:
       - uses: actions/checkout@v4
@@ -57,19 +59,16 @@ jobs:
           git reset --hard FETCH_HEAD
 
 
-      - name: Daily upload gate (5/day)
+      - name: Daily upload gate (1 long/day)
         id: gate
         env:
-          DAILY_UPLOAD_LIMIT: "5"
-          # The 5/day cap plus the repo-wide concurrency queue prevent
-          # duplicates; no extra spacing, so 5 longs can finish the same day.
+          # New format (2026-12-15): one 3-hour video per day. The gate plus
+          # the repo-wide concurrency queue prevent duplicates; later hourly
+          # dispatches no-op once today's long is recorded.
+          DAILY_UPLOAD_LIMIT: "1"
           UPLOAD_GAP_MINUTES: "0"
           YOUTUBE_UPLOAD_UNITS: "1700"
           DAILY_UPLOAD_FORCE: ${{ inputs.force || 'false' }}
-          # From 2026-12-11 (quota day) the channel runs 5 longs/day.
-          # Before that it stays at 1 so the day's Shorts batch still fits.
-          FIVE_LONG_START: "2026-12-11"
-          PRE_START_LIMIT: "1"
         run: python3 daily_gate.py check
 
       - uses: actions/setup-python@v5
@@ -128,7 +127,10 @@ jobs:
           CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
           CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           UPLOAD: "1"
-          EP_IMAGES: ${{ vars.EP_IMAGES || '20' }}
+          # 3-hour format: ~24k words at ~112 wpm = ~3.6 h; hard floor 180 min.
+          MIN_WORDS: "24000"
+          MIN_DURATION_MIN: "180"
+          EP_IMAGES: ${{ vars.EP_IMAGES || '40' }}
           BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}
           BRAND_TEXT: ${{ vars.BRAND_TEXT || '' }}
           REVIEW: ${{ vars.REVIEW || '0' }}
@@ -137,8 +139,7 @@ jobs:
       - name: Record daily upload
         if: success() && steps.gate.outputs.run == 'true'
         env:
-          FIVE_LONG_START: "2026-12-11"
-          PRE_START_LIMIT: "1"
+          DAILY_UPLOAD_LIMIT: "1"
           UPLOAD_MARKER: work/uploaded.json
         run: python daily_gate.py record
 

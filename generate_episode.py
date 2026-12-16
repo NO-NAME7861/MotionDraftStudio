@@ -12,7 +12,7 @@ import urllib.request, urllib.parse
 from pathlib import Path
 from datetime import datetime
 
-from llm_fallback import call_gemini, call_pollinations, gemini_available, pollinations_long
+from llm_fallback import call_gemini, call_pollinations, gemini_available, gemini_long, pollinations_long
 
 ROOT = Path(__file__).resolve().parent
 WORK = ROOT / "work"
@@ -50,7 +50,12 @@ EPISODE_MORAL      = os.environ.get("EPISODE_MORAL", "").strip()   # moral for E
 
 W, H, FPS = 1024, 576, 25
 N_IMAGES = int(os.environ.get("EP_IMAGES", "20") or "20")  # CF FLUX schnell; ~5s/img burst pacing
-MIN_WORDS = 5000  # floor for narration; -12% TTS speaks ~112 wpm, so 5000 words ~ 45 min video
+# Narration length floor. The default 5,000 words is a ~45 min video; the
+# 3-hour format sets MIN_WORDS=24000 (~3.6 h at ~112 wpm for this voice).
+MIN_WORDS = int(os.environ.get("MIN_WORDS", "5000") or "5000")
+# Optional hard floor: refuse to upload when the finished narration audio is
+# shorter than this many minutes (0 = off). The 3-hour job sets 180.
+MIN_DURATION_MIN = int(os.environ.get("MIN_DURATION_MIN", "0") or "0")
 BGM_TRACK = os.environ.get("BGM_TRACK", "epic_ambient")   # which looping bgm gets mixed in
 BRAND_TEXT = os.environ.get("BRAND_TEXT", "").strip()      # optional brand text overlay
 REVIEW = os.environ.get("REVIEW", "0") == "1"             # keep renders for manual review, skip upload
@@ -146,12 +151,118 @@ def _call_llm_once(model, sys_prompt, user_prompt):
                 raise RuntimeError("no JSON in reply: " + content[:1500])
             return json.loads(fixed[:fixed.rfind("}") + 1], strict=False)
 
+
+def _long_metadata_prompt(row):
+    return f"""Create YouTube metadata for one anime recap episode.
+
+Topic: {row['topic']}
+Moral: {row['moral']}
+
+Return ONLY a JSON object with these keys:
+ "title": max 70 chars, strong curiosity hook, concrete and vivid, no generic suffix,
+ "description": 2-3 sentence hook + one line moral + AI-disclosure line + subscribe CTA, max 1000 chars,
+ "tags": array of max 15 tags,
+ "moral": one sentence,
+ "image_prompts": array of exactly {N_IMAGES} short cinematic anime scene prompts,
+ "thumbnail_prompt": one dramatic 16:9 thumbnail prompt,
+ "thumbnail_text": 2-3 ALL-CAPS words for the thumbnail, max 18 chars.
+No markdown, no extra keys."""
+
+
+def _generate_long_form(sys_prompt, row):
+    """Metadata JSON first, then a chunked narration long enough for 3h+.
+
+    Sending a 24k-word narration inside one JSON reply is impossible for the
+    free tiers, so the long format splits the job: a small metadata call plus
+    ~1200-word narration chunks with continuity.
+    """
+    topic = row.get("topic", "the episode")
+    moral = row.get("moral", "Every choice writes a new destiny.")
+    meta = None
+    if gemini_available():
+        try:
+            meta = call_gemini(sys_prompt, _long_metadata_prompt(row),
+                               temperature=0.8, max_tokens=10000)
+            log("long-form metadata via Gemini")
+        except Exception as e:
+            log(f"Gemini metadata failed: {str(e)[:160]}")
+    if not isinstance(meta, dict):
+        meta = call_pollinations(sys_prompt, _long_metadata_prompt(row),
+                                 temperature=0.8, max_tokens=1600)
+        log("long-form metadata via Pollinations")
+    if not isinstance(meta, dict):
+        raise RuntimeError("metadata is not a JSON object")
+    meta.setdefault("title", topic[:70])
+    meta.setdefault("description", f"{topic} - full story explained. AI-generated visuals and AI narration.")
+    meta.setdefault("tags", ["anime recap", "story explained", "hindi story", "transmigration"])
+    meta.setdefault("moral", moral)
+    meta.setdefault("thumbnail_prompt", f"dramatic YouTube thumbnail for {topic}, cinematic lighting")
+    ips = meta.get("image_prompts")
+    if not isinstance(ips, list) or len(ips) < N_IMAGES:
+        meta["image_prompts"] = (list(ips or []) + [
+            f"cinematic anime scene {i + 1} for {topic}, dramatic lighting"
+            for i in range(N_IMAGES)])[:N_IMAGES]
+
+    narration_prompt = (
+        f"Write the complete narration for one YouTube anime recap episode.\n"
+        f"Topic: {topic}\nMoral: {moral}\n"
+        "Style: Roman Urdu + English + Hindi mixed, written in Latin letters only "
+        "(no Devanagari, no Urdu script), one warm female storyteller voice, the way "
+        "popular Pakistani YouTube storytelling channels speak. Slow pacing, 40-60 "
+        "scenes, dramatic peaks, quiet contemplation, emotional beats. End with the "
+        f"explicit moral. Minimum total length: {MIN_WORDS} words."
+    )
+    narration = ""
+    if gemini_available():
+        try:
+            narration = gemini_long(narration_prompt, target_words=MIN_WORDS + 1500,
+                                    chunk_words=1500, log=log)
+            log("long-form narration via Gemini chunks")
+        except Exception as e:
+            log(f"Gemini long narration failed: {str(e)[:160]}")
+    # Models often undershoot the per-chunk word count; give Gemini up to five
+    # continuation passes before spending 20+ slow Pollinations calls.
+    for extra_pass in range(5):
+        if len(narration.split()) >= MIN_WORDS or not gemini_available():
+            break
+        try:
+            more = gemini_long(
+                narration_prompt,
+                target_words=MIN_WORDS + 800 - len(narration.split()),
+                chunk_words=1500, log=log, prefix_text=narration)
+            if more.strip():
+                narration = (narration.rstrip() + "\n\n" + more).strip()
+                log(f"Gemini narration extension {extra_pass + 1} -> "
+                    f"{len(narration.split())} words")
+        except Exception as e:
+            log(f"Gemini narration extension failed: {str(e)[:160]}")
+            break
+    if len(narration.split()) < MIN_WORDS:
+        try:
+            need = MIN_WORDS + 800 - len(narration.split())
+            more = pollinations_long(narration_prompt, target_words=need,
+                                     chunk_words=850, log=log,
+                                     prefix_text=narration)
+            narration = (narration.rstrip() + "\n\n" + more).strip()
+            log("long-form narration via Pollinations chunks -> "
+                f"{len(narration.split())} words")
+        except Exception as e:
+            log(f"Pollinations long narration failed: {str(e)[:160]}")
+    if len(narration.split()) < MIN_WORDS:
+        raise RuntimeError(f"long narration too short: {len(narration.split())} words")
+    meta["narration"] = narration
+    return meta
+
+
 def _generate_once(sys_prompt, user_prompt, row=None):
     """Fast pass over OpenRouter free models, then Gemini, then Pollinations.
 
     One attempt per model (no 60s sleeps): a 429 on one model almost always means
     the whole free tier is capped, so waiting only burns the job timeout.
     """
+    if MIN_WORDS >= 12000:
+        # The 3-hour format cannot fit in one JSON reply; use the split path.
+        return _generate_long_form(sys_prompt, row)
     models = [OPENROUTER_MODEL] + [m for m in FALLBACK_MODELS if m != OPENROUTER_MODEL]
     failures = []
     for model in models:
@@ -194,8 +305,10 @@ def _generate_once(sys_prompt, user_prompt, row=None):
         meta.setdefault("moral", moral)
         meta.setdefault("thumbnail_prompt", f"dramatic YouTube thumbnail for {topic}, cinematic lighting, high contrast")
         ips = meta.get("image_prompts")
-        if not isinstance(ips, list) or len(ips) < 20:
-            meta["image_prompts"] = [f"cinematic anime scene {i + 1} for {topic}, dramatic lighting" for i in range(20)]
+        if not isinstance(ips, list) or len(ips) < N_IMAGES:
+            meta["image_prompts"] = (list(ips or []) + [
+                f"cinematic anime scene {i + 1} for {topic}, dramatic lighting"
+                for i in range(N_IMAGES)])[:N_IMAGES]
         narration = pollinations_long(user_prompt, target_words=MIN_WORDS + 500, chunk_words=850, log=log)
         meta["narration"] = narration
         meta["moral"] = meta.get("moral") or moral
@@ -229,8 +342,8 @@ def call_llm(row):
  "description": "2-3 sentences hook + 1 line moral + line: This video features AI-generated visuals and AI narration. + subscribe CTA, max 1000 chars",
  "tags": ["max 15 tags"],
  "moral": "one sentence",
- "narration": "5500-6500 words continuous narration, written in a Roman Urdu + English + Hindi mixed style (native-written Roman Urdu sentences with English/Hindi verb phrases - like popular Pakistani YouTube storytelling: 'agar aap ne suno to...', 'wo larki sach mein hero ban gyi'). Suited for one warm female voice. Devanagari script NOT used. ABSOLUTE MINIMUM 5200 words, NEVER fewer. Structure it in 14-18 scenes with slow pacing, dramatic peaks, quiet contemplation, and emotional beats. Every scene should land emotionally. MUST end with the explicit moral.",
- "image_prompts": ["20 SHORT prompts, each: {style_req}, cinematic, dramatic lighting, <scene description>"],
+ "narration": "{MIN_WORDS + 500}-{MIN_WORDS + 1500} words continuous narration, written in a Roman Urdu + English + Hindi mixed style (native-written Roman Urdu sentences with English/Hindi verb phrases - like popular Pakistani YouTube storytelling: 'agar aap ne suno to...', 'wo larki sach mein hero ban gyi'). Suited for one warm female voice. Devanagari script NOT used. ABSOLUTE MINIMUM {MIN_WORDS + 300} words, NEVER fewer. Structure it in 14-18 scenes with slow pacing, dramatic peaks, quiet contemplation, and emotional beats. Every scene should land emotionally. MUST end with the explicit moral.",
+ "image_prompts": ["{N_IMAGES} SHORT prompts, each: {style_req}, cinematic, dramatic lighting, <scene description>"],
  "thumbnail_prompt": "one dramatic prompt for a 16:9 thumbnail in {thumbnail_desc}",
  "thumbnail_text": "2-3 ALL-CAPS words for the thumbnail, max 18 characters, a COMPLETE punchy phrase that creates curiosity (e.g. 'CURSED CAT', 'DEAF VIOLINIST', 'BROKE CARPENTER'). Never a cut-off sentence fragment, never the channel name, never generic words like AI/ANIME/RECAP"
 }}
@@ -245,22 +358,34 @@ Moral: {row['moral']}"""
     # not burn OpenRouter quota); only then ask OpenRouter for an expansion pass.
     words = len((ep.get("narration") or "").split())
     if words < MIN_WORDS:
-        try:
-            need = MIN_WORDS + 400 - words
-            ext_prompt = (
-                f"Continue this episode narration seamlessly to its conclusion. "
-                f"Topic: {row['topic']}. Moral: {row['moral']}. "
-                "Style: Roman Urdu + English + Hindi mixed, one warm female voice. "
-                f"Write the next ~{need} words. Do not repeat or summarise; "
-                "finish the story and end with the explicit moral."
-            )
-            extra = pollinations_long(ext_prompt, target_words=need, chunk_words=850,
-                                      log=log, prefix_text=ep.get("narration") or "")
-            ep["narration"] = (ep.get("narration") or "").rstrip() + "\n\n" + extra
-            words = len(ep["narration"].split())
-            log(f"Pollinations continuation -> {words} words")
-        except Exception as e:
-            log(f"Pollinations continuation failed: {str(e)[:160]}")
+        need = MIN_WORDS + 400 - words
+        ext_prompt = (
+            f"Continue this episode narration seamlessly to its conclusion. "
+            f"Topic: {row['topic']}. Moral: {row['moral']}. "
+            "Style: Roman Urdu + English + Hindi mixed, one warm female voice. "
+            f"Write the next ~{need} words. Do not repeat or summarise; "
+            "finish the story and end with the explicit moral."
+        )
+        if gemini_available():
+            try:
+                extra = gemini_long(ext_prompt, target_words=need, chunk_words=1500,
+                                    log=log, prefix_text=ep.get("narration") or "")
+                if extra.strip():
+                    ep["narration"] = (ep.get("narration") or "").rstrip() + "\n\n" + extra
+                    words = len(ep["narration"].split())
+                    log(f"Gemini continuation -> {words} words")
+            except Exception as e:
+                log(f"Gemini continuation failed: {str(e)[:160]}")
+        if words < MIN_WORDS:
+            try:
+                need2 = MIN_WORDS + 400 - words
+                extra = pollinations_long(ext_prompt, target_words=need2, chunk_words=850,
+                                          log=log, prefix_text=ep.get("narration") or "")
+                ep["narration"] = (ep.get("narration") or "").rstrip() + "\n\n" + extra
+                words = len(ep["narration"].split())
+                log(f"Pollinations continuation -> {words} words")
+            except Exception as e:
+                log(f"Pollinations continuation failed: {str(e)[:160]}")
     for attempt in range(2):
         if words >= MIN_WORDS:
             break
@@ -281,7 +406,8 @@ Moral: {row['moral']}"""
         if w2 > words:
             ep, words = ep2, w2
     if words < MIN_WORDS:
-        log(f"WARNING: narration still only {words} words after retries - video will be shorter than 40 min")
+        log(f"WARNING: narration still only {words} words after retries "
+            f"(target {MIN_WORDS}) - video will be shorter than planned")
     # 2-3 word thumbnail hook: the model usually returns it; otherwise take the
     # first words of the title so the thumbnail is never text-less.
     hook = (ep.get("thumbnail_text") or "").strip().upper()
@@ -424,6 +550,14 @@ def build_video(image_paths, audio, srt, out_mp4, thumb):
     subprocess.run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(list_file),
                     "-c", "copy", str(concat)], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # A 3-hour render produces several GB of segments. Drop them right after
+    # concat so the final subtitle pass cannot run the runner out of disk.
+    for s in segs:
+        try:
+            s.unlink()
+        except FileNotFoundError:
+            pass
+    log("segment files removed after concat")
 
     sub_style = ("FontName=Noto Sans Devanagari,FontSize=16,Bold=-1,PrimaryColour=&H00FFFFFF,"
                  "OutlineColour=&H00000000,BorderStyle=4,Outline=2,Shadow=0,MarginV=22")
@@ -432,6 +566,11 @@ def build_video(image_paths, audio, srt, out_mp4, thumb):
                     "-c:v", "libx264", "-preset", "ultrafast", "-crf", "26",
                     "-c:a", "aac", "-b:a", "128k", "-shortest", str(out_mp4)],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        concat.unlink()
+    except FileNotFoundError:
+        pass
+    log("concat file removed after final encode")
     if BRAND_TEXT:
         bfont = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
         if Path(bfont).exists():
@@ -650,6 +789,11 @@ def main():
 
     mp3, srt = WORK / "narration.mp3", WORK / "narration.srt"
     run_tts(WORK / "narration.txt", mp3, srt)
+    tts_min = media_duration(mp3) / 60.0 if mp3.exists() else 0.0
+    log(f"TTS duration: {tts_min:.1f} min")
+    if MIN_DURATION_MIN and tts_min < MIN_DURATION_MIN:
+        sys.exit(f"narration only {tts_min:.1f} min (< {MIN_DURATION_MIN} min target) "
+                 "- not uploading")
 
     thumb = WORK / "thumb.png"
     gen_image(ep.get("thumbnail_prompt", prompts[0]) + (", chinese animation style, dramatic, cinematic" if STYLE_EFFECTIVE == "chinese" else ", Japanese 2D anime style, dramatic, cinematic"), thumb, seed0 + 999)

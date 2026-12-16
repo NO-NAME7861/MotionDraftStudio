@@ -92,7 +92,9 @@ def call_gemini(system_prompt, user_prompt, temperature=0.9, max_tokens=12000, e
             except urllib.error.HTTPError as e:
                 raw = e.read().decode("utf-8", "replace")
                 last_err = f"{model}: HTTP {e.code} {raw[:160]}"
-                if e.code in (403, 404, 429):
+                # 5xx = transient overload; rotate to the next model instead
+                # of failing the whole generation.
+                if e.code in (403, 404, 429, 500, 502, 503, 504):
                     continue
                 raise RuntimeError(last_err)
             except Exception as e:
@@ -156,6 +158,63 @@ def call_pollinations(system_prompt, user_prompt, temperature=0.7, max_tokens=40
             last_err = e
             time.sleep(5)
     raise RuntimeError(f"Pollinations failed after {max_attempts} attempts: {last_err}")
+
+
+def gemini_long(base_prompt, target_words=5000, chunk_words=1500,
+                max_tokens=12000, log=print, prefix_text=""):
+    """Generate long narration in ~1500-word chunks with the Gemini free tier.
+
+    Gemini 3.5 spends ~2,000 hidden thinking tokens per reply, so max_tokens
+    must leave room for both reasoning and the ~2,200 narration tokens.
+    A 3-hour narration (~24k words) needs ~17 calls.
+    """
+    total = max(1, (int(target_words) + chunk_words - 1) // chunk_words)
+    chunks = []
+    for i in range(total):
+        if i == 0 and prefix_text:
+            tail = prefix_text[-1800:]
+            prompt = (
+                f"{base_prompt}\n\n"
+                f"The narration so far ends with:\n...{tail}\n\n"
+                f"CONTINUE from that exact point and write at least {chunk_words} more words. "
+                "Do NOT restart, repeat, or summarise. Do NOT end the story yet - "
+                "end on a fresh complication or cliffhanger. Return ONLY plain narration text."
+            )
+        elif i == 0:
+            prompt = (
+                f"{base_prompt}\n\n"
+                f"Write PART 1 of {total} of the narration (at least {chunk_words} words). "
+                "Start from the beginning. Do NOT conclude the story yet. "
+                "Return ONLY plain narration text."
+            )
+        else:
+            tail = chunks[-1][-1200:]
+            last = (i == total - 1)
+            prompt = (
+                f"{base_prompt}\n\n"
+                f"CONTINUE the same narration. The previous part ended with:\n...{tail}\n\n"
+                f"Write PART {i + 1} of {total} (at least {chunk_words} words). "
+                "Continue seamlessly; do not repeat or summarise. "
+                + ("Bring the story to its conclusion and state the moral. "
+                   if last else
+                   "Do NOT end the story yet - end on a fresh complication or cliffhanger. ")
+                + "Return ONLY plain narration text."
+            )
+        text = None
+        for attempt in range(3):
+            try:
+                text = call_gemini(
+                    "You are a professional long-form YouTube storyteller. Return plain narration text only.",
+                    prompt, temperature=0.9, max_tokens=max_tokens, expect_json=False)
+                break
+            except Exception as e:
+                if attempt == 2:
+                    raise
+                log(f"  gemini chunk {i + 1} retry {attempt + 1}: {str(e)[:120]}")
+                time.sleep(8 * (attempt + 1))
+        chunks.append(text.strip())
+        log(f"  gemini chunk {i + 1}/{total}: {len(text.split())} words")
+    return "\n\n".join(chunks)
 
 
 def pollinations_long(base_prompt, target_words=5000, chunk_words=850,
