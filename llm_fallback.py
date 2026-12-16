@@ -176,14 +176,16 @@ def gemini_long(base_prompt, target_words=5000, chunk_words=1500,
             prompt = (
                 f"{base_prompt}\n\n"
                 f"The narration so far ends with:\n...{tail}\n\n"
-                f"CONTINUE from that exact point and write at least {chunk_words} more words. "
+                f"CONTINUE from that exact point and write the next {chunk_words} words "
+                f"(between {chunk_words} and {chunk_words + 300} words). "
                 "Do NOT restart, repeat, or summarise. Do NOT end the story yet - "
                 "end on a fresh complication or cliffhanger. Return ONLY plain narration text."
             )
         elif i == 0:
             prompt = (
                 f"{base_prompt}\n\n"
-                f"Write PART 1 of {total} of the narration (at least {chunk_words} words). "
+                f"Write PART 1 of {total} of the narration: EXACTLY {chunk_words} words "
+                f"(between {chunk_words} and {chunk_words + 300}). "
                 "Start from the beginning. Do NOT conclude the story yet. "
                 "Return ONLY plain narration text."
             )
@@ -193,7 +195,8 @@ def gemini_long(base_prompt, target_words=5000, chunk_words=1500,
             prompt = (
                 f"{base_prompt}\n\n"
                 f"CONTINUE the same narration. The previous part ended with:\n...{tail}\n\n"
-                f"Write PART {i + 1} of {total} (at least {chunk_words} words). "
+                f"Write PART {i + 1} of {total}: EXACTLY {chunk_words} words "
+                f"(between {chunk_words} and {chunk_words + 300}). "
                 "Continue seamlessly; do not repeat or summarise. "
                 + ("Bring the story to its conclusion and state the moral. "
                    if last else

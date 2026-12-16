@@ -822,7 +822,10 @@ def main():
     # QA gate: refuse to upload static/noise frames (the old gradient + noise
     # fallback produced TV-static long videos).
     try:
-        from build_explainer import frame_noise_score, media_duration
+        # NOTE: do NOT import media_duration here - this local import would
+        # shadow the module-level media_duration used earlier in main() and
+        # raise UnboundLocalError after a 2.5-hour TTS run (2026-12-16).
+        from build_explainer import frame_noise_score
         dur = media_duration(out_mp4)
         worst = 0.0
         for frac in (0.2, 0.5, 0.8):
