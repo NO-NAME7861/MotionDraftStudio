@@ -28,6 +28,18 @@ _SAFETY = [
     {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_NONE"},
 ]
 
+# Shared voice for every long-form narration chunk: dense, scene-by-scene,
+# never summarising. Kept as one constant so all providers write alike.
+_STORYTELLER_SYS = (
+    "You are a veteran long-form YouTube storyteller writing for a South Asian "
+    "audience. You write in SCENES and you never summarise or skip time. "
+    "Every scene is concrete and specific: the place, the light, the sounds, "
+    "the small objects, what each person says, thinks and feels, why they do "
+    "what they do, and what it costs them. You always explain the smallest "
+    "detail instead of glossing over it, and every detail planted early pays "
+    "off later. Return plain narration text only - no headings, no JSON."
+)
+
 _last_pollinations_ts = 0.0
 _gemini_rr = 0
 
@@ -207,8 +219,8 @@ def gemini_long(base_prompt, target_words=5000, chunk_words=1500,
         for attempt in range(3):
             try:
                 text = call_gemini(
-                    "You are a professional long-form YouTube storyteller. Return plain narration text only.",
-                    prompt, temperature=0.9, max_tokens=max_tokens, expect_json=False)
+                    _STORYTELLER_SYS, prompt,
+                    temperature=0.9, max_tokens=max_tokens, expect_json=False)
                 break
             except Exception as e:
                 if attempt == 2:
@@ -216,7 +228,14 @@ def gemini_long(base_prompt, target_words=5000, chunk_words=1500,
                 log(f"  gemini chunk {i + 1} retry {attempt + 1}: {str(e)[:120]}")
                 time.sleep(8 * (attempt + 1))
         chunks.append(text.strip())
-        log(f"  gemini chunk {i + 1}/{total}: {len(text.split())} words")
+        produced = sum(len(c.split()) for c in chunks)
+        log(f"  gemini chunk {i + 1}/{total}: {len(text.split())} words "
+            f"(total {produced}/{target_words})")
+        # Stop as soon as the target is reached: models overshoot wildly
+        # (observed 962-4008 words per chunk), which once produced a 4.9-hour
+        # video when we blindly ran every scheduled chunk.
+        if produced >= target_words:
+            break
     return "\n\n".join(chunks)
 
 
@@ -258,7 +277,7 @@ def pollinations_long(base_prompt, target_words=5000, chunk_words=850,
                 "IGNORE any earlier JSON-format instructions. Return ONLY plain narration text."
             )
         text = call_pollinations(
-            "You are a professional long-form YouTube storyteller. Return plain text only.",
+            _STORYTELLER_SYS,
             prompt, temperature=0.85, max_tokens=max_tokens, expect_json=False)
         chunks.append(text.strip())
         log(f"  pollinations chunk {i + 1}/{total}: {len(text.split())} words")

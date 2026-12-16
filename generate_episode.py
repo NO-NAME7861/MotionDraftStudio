@@ -51,10 +51,10 @@ EPISODE_MORAL      = os.environ.get("EPISODE_MORAL", "").strip()   # moral for E
 W, H, FPS = 1024, 576, 25
 N_IMAGES = int(os.environ.get("EP_IMAGES", "20") or "20")  # CF FLUX schnell; ~5s/img burst pacing
 # Narration length floor. The default 5,000 words is a ~45 min video; the
-# 3-hour format sets MIN_WORDS=24000 (~3.6 h at ~112 wpm for this voice).
+# long-form job sets MIN_WORDS=29000 (~3.5-4 h at ~0.435 s/word for this voice).
 MIN_WORDS = int(os.environ.get("MIN_WORDS", "5000") or "5000")
 # Optional hard floor: refuse to upload when the finished narration audio is
-# shorter than this many minutes (0 = off). The 3-hour job sets 180.
+# shorter than this many minutes (0 = off). The long-form job sets 210.
 MIN_DURATION_MIN = int(os.environ.get("MIN_DURATION_MIN", "0") or "0")
 BGM_TRACK = os.environ.get("BGM_TRACK", "epic_ambient")   # which looping bgm gets mixed in
 BRAND_TEXT = os.environ.get("BRAND_TEXT", "").strip()      # optional brand text overlay
@@ -160,10 +160,17 @@ Moral: {row['moral']}
 
 Return ONLY a JSON object with these keys:
  "title": max 70 chars, strong curiosity hook, concrete and vivid, no generic suffix,
- "description": 2-3 sentence hook + one line moral + AI-disclosure line + subscribe CTA, max 1000 chars,
+ "description": max 1000 chars. Write it in three parts: (1) a 2-sentence hook that
+    names the exact situation and stakes, (2) a spoiler-free 4-6 sentence beat-by-beat
+    summary of the story covering its beginning, the turning point and the ending, so a
+    reader knows exactly what happens, (3) one line for the moral, one line saying the
+    video features AI-generated visuals and AI narration, and a subscribe CTA.
  "tags": array of max 15 tags,
  "moral": one sentence,
- "image_prompts": array of exactly {N_IMAGES} short cinematic anime scene prompts,
+ "image_prompts": array of exactly {N_IMAGES} prompts. Each must be ONE SPECIFIC
+    moment from the story (a concrete action, object, place or confrontation), written
+    in 15-30 words naming the subject, the setting and the lighting. Never generic
+    phrases like "cinematic anime scene"; never repeat the same moment twice.
  "thumbnail_prompt": one dramatic 16:9 thumbnail prompt,
  "thumbnail_text": 2-3 ALL-CAPS words for the thumbnail, max 18 chars.
 No markdown, no extra keys."""
@@ -205,17 +212,34 @@ def _generate_long_form(sys_prompt, row):
 
     narration_prompt = (
         f"Write the complete narration for one YouTube anime recap episode.\n"
-        f"Topic: {topic}\nMoral: {moral}\n"
-        "Style: Roman Urdu + English + Hindi mixed, written in Latin letters only "
+        f"Topic: {topic}\nMoral: {moral}\n\n"
+        "STYLE: Roman Urdu + English + Hindi mixed, written in Latin letters only "
         "(no Devanagari, no Urdu script), one warm female storyteller voice, the way "
-        "popular Pakistani YouTube storytelling channels speak. Slow pacing, 40-60 "
-        "scenes, dramatic peaks, quiet contemplation, emotional beats. End with the "
-        f"explicit moral. Minimum total length: {MIN_WORDS} words."
+        "popular Pakistani YouTube storytelling channels speak.\n\n"
+        "DETAILED WRITING RULES - these matter more than anything else:\n"
+        "* Explain EVERYTHING. The smallest thing - a glance, a folded letter, a "
+        "flickering lamp, a pause in someone's voice - must be described and given "
+        "meaning. Never let a detail pass unexplained.\n"
+        "* Every scene must be fully staged: where it happens, the time of day, the "
+        "light, the weather, the sounds and smells, who is present, what each person "
+        "is physically doing, and what each one is thinking and feeling inside.\n"
+        "* Every action needs a cause and a consequence. Before an action, say what "
+        "pushed the character to it; after it, show exactly what changed because of it.\n"
+        "* NEVER summarise and NEVER skip time. Phrases like 'kuch din guzar gaye' or "
+        "'uske baad sab theek ho gaya' are forbidden - dramatise those moments instead.\n"
+        "* Use full dialogue scenes: the line as spoken, the silence before it, the "
+        "reaction after it, and what the listener understood versus what was meant.\n"
+        "* Plant small objects and lines early and pay them off later; when they "
+        "return, remind the reader of the first time and explain why it now matters.\n"
+        "* Build each arc slowly: setup, desire, obstacle, attempt, failure, lesson, "
+        "a harder second attempt, then the resolution.\n"
+        "* Close every arc with the moral, explained in the character's own terms.\n\n"
+        f"STRUCTURE: 55-75 scenes. Minimum total length: {MIN_WORDS} words."
     )
     narration = ""
     if gemini_available():
         try:
-            narration = gemini_long(narration_prompt, target_words=MIN_WORDS + 1500,
+            narration = gemini_long(narration_prompt, target_words=MIN_WORDS + 2500,
                                     chunk_words=1500, log=log)
             log("long-form narration via Gemini chunks")
         except Exception as e:
@@ -342,7 +366,7 @@ def call_llm(row):
  "description": "2-3 sentences hook + 1 line moral + line: This video features AI-generated visuals and AI narration. + subscribe CTA, max 1000 chars",
  "tags": ["max 15 tags"],
  "moral": "one sentence",
- "narration": "{MIN_WORDS + 500}-{MIN_WORDS + 1500} words continuous narration, written in a Roman Urdu + English + Hindi mixed style (native-written Roman Urdu sentences with English/Hindi verb phrases - like popular Pakistani YouTube storytelling: 'agar aap ne suno to...', 'wo larki sach mein hero ban gyi'). Suited for one warm female voice. Devanagari script NOT used. ABSOLUTE MINIMUM {MIN_WORDS + 300} words, NEVER fewer. Structure it in 14-18 scenes with slow pacing, dramatic peaks, quiet contemplation, and emotional beats. Every scene should land emotionally. MUST end with the explicit moral.",
+ "narration": "{MIN_WORDS + 500}-{MIN_WORDS + 1500} words continuous narration, written in a Roman Urdu + English + Hindi mixed style (native-written Roman Urdu sentences with English/Hindi verb phrases - like popular Pakistani YouTube storytelling: 'agar aap ne suno to...', 'wo larki sach mein hero ban gyi'). Suited for one warm female voice. Devanagari script NOT used. ABSOLUTE MINIMUM {MIN_WORDS + 300} words, NEVER fewer. Structure it in 14-18 scenes with slow pacing, dramatic peaks, quiet contemplation, and emotional beats. DETAIL IS MANDATORY: explain every small thing - the place, the light, the sounds, what each person thinks and feels, why they act, and what it costs them. Never summarise, never skip time, never gloss over a moment; stage it fully. Every scene should land emotionally. MUST end with the explicit moral.",
  "image_prompts": ["{N_IMAGES} SHORT prompts, each: {style_req}, cinematic, dramatic lighting, <scene description>"],
  "thumbnail_prompt": "one dramatic prompt for a 16:9 thumbnail in {thumbnail_desc}",
  "thumbnail_text": "2-3 ALL-CAPS words for the thumbnail, max 18 characters, a COMPLETE punchy phrase that creates curiosity (e.g. 'CURSED CAT', 'DEAF VIOLINIST', 'BROKE CARPENTER'). Never a cut-off sentence fragment, never the channel name, never generic words like AI/ANIME/RECAP"
