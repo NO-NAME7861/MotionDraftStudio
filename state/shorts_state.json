@@ -10,6 +10,10 @@
     "GEN17973284512",
     "GEN17973284513",
     "GEN17973284514",
+    "GEN17973978860",
+    "GEN17973978861",
+    "GEN17973978862",
+    "GEN17973978863",
     "GS01",
     "GS02",
     "GS03",
@@ -24,10 +28,10 @@
     "GS12",
     "GS13"
   ],
-  "next": 23,
+  "next": 27,
   "daily": {
     "date": "2026-12-15",
-    "count": 1
+    "count": 5
   },
   "library": [
     {
@@ -79,6 +83,31 @@
       "id": "GEN17973284514",
       "title": "Chowkidar Ka Asal Chehra #Shorts",
       "text": "Ameer Malik roz apne office ke chowkidar Kareem ko zaleel karta: \u201cTumhari aukaat gate tak hi hai.\u201d Ek din company ka server hack ho gaya aur sab ka data chori hone laga. IT team nakaam hui, tab Kareem ne foran system band kar ke attack rok diya. Sab hairan thay. Malik ne poocha, \u201cTumhein yeh sab kaise aata hai?\u201d Kareem ne apna purana ID card dikhaya\u2014woh kabhi isi company ka lead security engineer tha. Apne marhoom bete ke ilaaj ke liye qarz liya, job gayi, phir yahin guard ban gaya. Malik ne sir jhuka diya: \u201cAaj company ko guard ne bachaya.\u201d"
+    },
+    {
+      "id": "GEN17973978860",
+      "title": "Apno Ka Dhokha #Shorts",
+      "text": "Us ne apni poori zindagi bhai ki parhai ke liye qurban kar di. Khud phatay puranay kapday pehlay, par bhai ko bade shehar padhnay bheja. Saal beet gaye, wo bada afsar ban gaya. Jab yeh bhai ke paas gaya, toh us ne pehchanne se inkar kar diya aur security bula kar bahar nikalwa diya. Rote huay ye apne ghar aya, table par bhai ka bheja hua ek lifafa rakha tha. Khol kar dekha toh us mein purani tasveer aur aik note tha: 'Bhai, tum bhool gaye, yeh wahi ghar hai jo main ne tumhare naam kar diya hai.' Twist ye tha ke bada bhai sab samajhta tha."
+    },
+    {
+      "id": "GEN17973978861",
+      "title": "Be-izzati Ka Badla #Shorts",
+      "text": "Interview room mein rich CEO ne us ghareeb ladke ko dekh kar hans kar kaha, 'Yahan safai karne walon ki jagah nahi hai, bahar jao.' Ladke ne kuch nahi kaha, chupchaap apna bag uthaya aur wahan se nikal gaya. Agle din wahi company ek badi deal ke liye doosri firm ke paas gayi. Meeting shuru hui toh pata chala ke wo ghareeb ladka koi aur nahi balki doosri company ka main owner tha. CEO ke hosh ud gaye jab us ne dekha ke deal sign karne wala wahi ladka tha. Waqt badalte der nahi lagti doston."
+    },
+    {
+      "id": "GEN17973978862",
+      "title": "Maa Ki Qurbani #Shorts",
+      "text": "Bete ne shehar ja kar aisi shadi ki ke maa ko gaon hi chhor diya. Maa roz subah uth kar darwaze par baithti ke shayad beta aayega. Din raat ro ro kar us ki aankhon ki roshni chali gayi. Ek din darwaza khula, beta andar aya, par haath mein kafan tha. Bete ne rote huay kaha, 'Maa, mujhe maaf kar do, main barbaad ho gaya.' Maa ne andhere mein bhi apna haath uske sar par phaira aur boli, 'Beta, tu theek hai na?' Twist ye tha ke beta mar chuka tha aur ye maa ka dil tha jo usey apne paas kheech laya tha."
+    },
+    {
+      "id": "GEN17973978863",
+      "title": "Kismat Ka Khel #Shorts",
+      "text": "Ticket counter par line mein khade shakhs ke paas ticket ke liye paise kam pad gaye. Usne aage wale ameer aadmi se madad mangi, toh us ne be-izzati kar ke bhaga diya. Womayus ho kar station se bahar aa gaya aur wahi train nikal gayi. Agle din jab akhbar khola toh sune ki sun reh gaya. Wahi train aage ja kar aapas mein takra gayi thi aur sab mar gaye thay. Jis kismat ko wo apni bad-naseebi samajh raha tha, asal mein wo hi us ki zindagi ki sab se badi hifazat thi. Khuda jo karta hai behtari ke liye karta hai."
+    },
+    {
+      "id": "GEN17973978864",
+      "title": "Chhupi Qudrat #Shorts",
+      "text": "Sari basti us langre faqeer ka mazak udati thi, koi usay apahij kehta toh koi bheekh de kar zaleel karta. Ek raat achanak aisi aag lagi ke sab ke ghar jalne lage, log jaan bachane ke liye bhagne lage. Kisi ko rasta nahi mil raha tha, sab taraf andhera aur dhuwaan tha. Wahi langre faqeer ne sab ko aage lagaya aur ek chhupe huay raaste se sab ko mehfooz jagah nikal liya. Subah sab ko pata chala ke wo apahij nahi tha, balki us basti ka akela wahi maseeha tha jis ki wo roz be-izzati karte thay."
     }
   ]
 }
