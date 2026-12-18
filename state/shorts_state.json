@@ -25,6 +25,10 @@
     "GEN17974997002",
     "GEN17974997003",
     "GEN17974997004",
+    "GEN17975818880",
+    "GEN17975818881",
+    "GEN17975818882",
+    "GEN17975818883",
     "GS01",
     "GS02",
     "GS03",
@@ -39,10 +43,10 @@
     "GS12",
     "GS13"
   ],
-  "next": 38,
+  "next": 42,
   "daily": {
     "date": "2026-12-18",
-    "count": 1
+    "count": 5
   },
   "library": [
     {
@@ -169,6 +173,31 @@
       "id": "GEN17974997004",
       "title": "Qismat Ka Khel #Shorts",
       "text": "Doston ne usey loser samajh kar chor diya, ke yeh zindagi me kabhi kuch nahi ban sakta. Uski manzil ko lekar har taraf mazak banaya gaya. Usne kamoshi se apni taqat banayi, apni qismat ke safar par akela nikal para. Koi sahara nahi tha, bas khud par yaqeen tha. Jab wohi doston ne usey ek din TV screen par aik bare mulk ka minister bante dekha, to unke mun khule reh gaye. Qismat tab badalti hai jab aap mehnat ka hath nahi chorhte."
+    },
+    {
+      "id": "GEN17975818880",
+      "title": "Bhai Ka Inteqam Aur Kamyabi #Shorts",
+      "text": "Usne apne chote bhai ko padhane ke liye din raat mehnat ki, hotels mein bartan dhoye. Jab chota bhai bada afsar bana, toh usne ek grand party rakhi. Sabke samne usne apne bade bhai ki gandi tameez aur phate kapdon ka mazaak udaya aur kaha, 'Yeh mere ghar ka servant hai.' Bade bhai ne khamoshi se aanso poonche aur ek paper nikal kar signed agreement table par rakh diya. Yeh us company ki ownership documents thi jahan chota bhai kal hi job ke liye appoint hua tha. Usne muskurakar kaha, 'Kal se meri hi company mein sweeping ka kaam start kar dena.'"
+    },
+    {
+      "id": "GEN17975818881",
+      "title": "Gareeb Maa Ka Chupa Sach #Shorts",
+      "text": "Rida apni maa ko gareeb samajh kar nafrat karti thi kyunki uske paas sasti saree ke siwa kuch nahi tha. Ek din Rida ko purani almaari se ek diary mili. Usme likha tha ki Rida ki rich real mother ne use paida hote hi kachre mein phenk diya tha. Lekin is gareeb aurat ne use uthaya, apni saari jewelleries bech kar uski serious illness ka ilaaj karwaya aur apni beti banaya. Rida bilakh bilakh kar ro padi jab use samajh aaya ki asli maa wahi hai jo har dukh mein uske saath khadi rahi."
+    },
+    {
+      "id": "GEN17975818882",
+      "title": "Watchman Ka Asli Roop #Shorts",
+      "text": "Seth Aslam har roz apne society ke burahe watchman ki beizzati karta aur uspe paani phenk deta. Watchman bas khamoshi se muskura deta. Ek din Seth Aslam par dushman ne qatl ka jhoota case banwa diya. Police use arrest karne aayi toh seth ke paas koi sahara nahi tha. Tabhi wahi burha watchman aage aaya aur police commissioner ko ek phone call kiya. Police ne instantly seth ko chor diya. Seth ne hairan ho kar poocha, 'Aap kaun hain?' Old man ne bola, 'Main Supreme Court ka retired Chief Justice hoon. Tumhari insaniyat check kar raha tha.'"
+    },
+    {
+      "id": "GEN17975818883",
+      "title": "Andhi Biwi Ka Qurbani #Shorts",
+      "text": "Kashif ne ameera banne ke baad apni andhi biwi Ayesha ko divorce paper thama diye aur kaha, 'Tum mere kisi kaam ki nahi ho.' Ayesha ne bina ek lafz bole khamoshi se divorce papers sign kar diye. Jab Kashif ghar se nikalne laga toh use doctor ki ek confidential file mili. Usme likha tha ki 5 saal pehle Kashif ke accident ke waqt Ayesha ne apni dono aankhein use donate kar di thi taake Kashif duniya dekh sake. Kashif ke pairon tale zameen nikal gayi. Usne sachay pyaar ko kho diya tha, lekin ab bohot der ho chuki thi."
+    },
+    {
+      "id": "GEN17975818884",
+      "title": "Bhooke Bache Ka Badla #Shorts",
+      "text": "Zaid ne ek bhooke bache ko khana maangne par laat maari aur kaha, 'Gareeb log bas bheek maangna jaante hain.' Waqt badla, Zaid ka sara business tabah ho gaya aur woh sadak par aagaya. Ek din woh job interview ke liye ek badi company gaya. Chair par wahi ladka baitha tha jise usne laat maari thi. Zaid ne darr kar sar jhuka liya ki ab yeh revenge lega. Lekin us CEO ne use job offer letter thama diya aur kaha, 'Aapki us laat ne mujhe ziddi banaya ki bheek nahi, apni mehnat se empire khada karunga. Thank you!'"
     }
   ]
 }
