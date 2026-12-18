@@ -88,9 +88,10 @@ jobs:
           SHORTS_PER_RUN: ${{ inputs.count || '4' }}
           SHORTS_DAILY_LIMIT: ${{ inputs.burst == true && '50' || '5' }}
           # Never spend upload slots that today's longs still need.
+          # 5 longs x 1700 units = 8,500 of the shared 10,000-unit budget.
           # Pass 0 for a Shorts-first day (the long gate then fails safely
           # because the remaining units are below one long upload).
-          LONG_DAILY_LIMIT: ${{ inputs.long_daily_limit || '1' }}
+          LONG_DAILY_LIMIT: ${{ inputs.long_daily_limit || '5' }}
           # One long costs 1700 units (insert + thumbnail + playlist).
           YOUTUBE_UPLOAD_UNITS: "1700"
           SHORTS_IMAGES: ${{ vars.SHORTS_IMAGES || '10' }}

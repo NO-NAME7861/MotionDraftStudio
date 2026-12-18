@@ -59,13 +59,15 @@ jobs:
           git reset --hard FETCH_HEAD
 
 
-      - name: Daily upload gate (1 long/day)
+      - name: Daily upload gate (5 longs/day)
         id: gate
         env:
-          # New format (2026-12-15): one 3-hour video per day. The gate plus
-          # the repo-wide concurrency queue prevent duplicates; later hourly
-          # dispatches no-op once today's long is recorded.
-          DAILY_UPLOAD_LIMIT: "1"
+          # Format (2026-12-18): five 3.5-4h videos per quota day. The gate
+          # plus the repo-wide concurrency queue prevent duplicates; later
+          # hourly dispatches no-op once today's 5 longs are recorded.
+          # Quota: 5 x 1700 = 8,500 of 10,000 units (Shorts run on their own
+          # dedicated project, so they do not compete for these units).
+          DAILY_UPLOAD_LIMIT: "5"
           UPLOAD_GAP_MINUTES: "0"
           YOUTUBE_UPLOAD_UNITS: "1700"
           DAILY_UPLOAD_FORCE: ${{ inputs.force || 'false' }}
@@ -140,7 +142,7 @@ jobs:
       - name: Record daily upload
         if: success() && steps.gate.outputs.run == 'true'
         env:
-          DAILY_UPLOAD_LIMIT: "1"
+          DAILY_UPLOAD_LIMIT: "5"
           UPLOAD_MARKER: work/uploaded.json
         run: python daily_gate.py record
 
