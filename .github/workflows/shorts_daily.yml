@@ -84,7 +84,8 @@ jobs:
       - name: Build and upload shorts
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          TTS_VOICE: "en-IN-NeerjaExpressiveNeural"
+          TTS_VOICE: "en-IN-PrabhatNeural"  # deep male narrator (was Neerja female)
+          TTS_PITCH: "-25Hz"  # chosen deep-boy voice
           SHORTS_PER_RUN: ${{ inputs.count || '4' }}
           SHORTS_DAILY_LIMIT: ${{ inputs.burst == true && '50' || '5' }}
           # Never spend upload slots that today's longs still need.

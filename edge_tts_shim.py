@@ -17,6 +17,7 @@ Args (matches edge_tts API):
   --write-subtitles P  srt output (optional)
   --voice VOICE        edge_tts voice name (auto-switched for Hindi/Urdu)
   --rate RATE          like -12% (ignored by gTTS fallback)
+  --pitch PITCH        like -25Hz deepens the voice (ignored by gTTS fallback)
 """
 import sys
 import os
@@ -31,7 +32,7 @@ EDGE_RETRIES = int(os.environ.get("EDGE_TTS_RETRIES", "4"))
 GTTS_RETRIES = int(os.environ.get("GTTS_RETRIES", "4"))
 GTTS_TLDS = [t.strip() for t in os.environ.get(
     "GTTS_TLDS", "co.in,com,co.uk,com.au,ca,ie").split(",") if t.strip()]
-DEFAULT_VOICE = "en-IN-NeerjaExpressiveNeural"
+DEFAULT_VOICE = "en-IN-PrabhatNeural"  # deep male narrator (was Neerja female)
 
 
 def media_duration(path):
@@ -53,6 +54,8 @@ def edge_attempt(args, voice):
     cmd += ["--voice", voice]
     if args.rate:
         cmd += [f"--rate={args.rate}"]
+    if args.pitch:
+        cmd += [f"--pitch={args.pitch}"]
     return subprocess.run(cmd, capture_output=True, text=True)
 
 
@@ -70,9 +73,9 @@ def pick_voice(text, requested):
     lang = script_lang(text)
     requested = (requested or DEFAULT_VOICE).strip()
     if lang == "hi" and requested.startswith("en-"):
-        return "hi-IN-SwaraNeural"
+        return "hi-IN-MadhurNeural"  # male narrator (Swara was female)
     if lang == "ur" and requested.startswith("en-"):
-        return "ur-PK-UzmaNeural"
+        return "ur-PK-UzmaNeural"  # no male Urdu edge voice exists
     return requested
 
 
@@ -161,6 +164,7 @@ def main():
     p.add_argument("--write-subtitles", default="")
     p.add_argument("--voice", default="")
     p.add_argument("--rate", default="")
+    p.add_argument("--pitch", default="")
     args = p.parse_args()
 
     text = pathlib.Path(args.file).read_text(encoding="utf-8")

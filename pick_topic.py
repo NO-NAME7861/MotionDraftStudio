@@ -158,6 +158,54 @@ def _clean(ep, provider):
     return topic, moral, franchise
 
 
+def fetch_real_trends():
+    """Live YouTube demand signal: the most-viewed anime-recap videos of the
+    last 14 days. The picker LLM has no web access, so without this it only
+    guesses at trends. Uses the decoded token.json (1 search = 100 quota
+    units, guarded so a missing/expired token never kills the pick)."""
+    try:
+        tok_path = ROOT / "token.json"
+        if not tok_path.exists():
+            return ""
+        from google.oauth2.credentials import Credentials
+        from googleapiclient.discovery import build
+        from datetime import timedelta
+        creds = Credentials.from_authorized_user_info(
+            json.loads(tok_path.read_text(encoding="utf-8")))
+        yt = build("youtube", "v3", credentials=creds, cache_discovery=False)
+        after = (datetime.now(timezone.utc) - timedelta(days=14)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        r = yt.search().list(
+            part="snippet", q="anime recap", order="viewCount",
+            publishedAfter=after, maxResults=25,
+        ).execute()
+        ids = [v["id"]["videoId"] for v in r.get("items", []) if v.get("id", {}).get("videoId")]
+        if not ids:
+            return ""
+        d = yt.videos().list(part="snippet,statistics,contentDetails", id=",".join(ids)).execute()
+
+        def mins(iso):
+            m = re.search(r"PT(?:(\d+)H)?(?:(\d+)M)?", iso or "")
+            return int(m.group(1) or 0) * 60 + int(m.group(2) or 0) if m else 0
+
+        rows = []
+        for v in d.get("items", []):
+            # keep long-form only: #anime-tagged Simpsons/FamilyGuy Shorts clips
+            # dominate viewCount but say nothing about our niche's demand
+            if mins((v.get("contentDetails") or {}).get("duration")) < 10:
+                continue
+            views = int(v.get("statistics", {}).get("viewCount", 0) or 0)
+            rows.append((views, v["snippet"]["title"][:90]))
+        rows.sort(reverse=True)
+        if not rows:
+            return ""
+        lines = "\n".join(f"- {t} ({v:,} views)" for v, t in rows[:8])
+        print(f"real trends pulled: {len(rows)} long videos", file=sys.stderr, flush=True)
+        return lines
+    except Exception as e:
+        print(f"real trend pull skipped: {str(e)[:120]}", file=sys.stderr, flush=True)
+        return ""
+
+
 def build_prompts(reject_note=""):
     sys_prompt = (
         f"You are a trend researcher and scriptwriter for the '{NICHET}' niche. "
@@ -166,6 +214,15 @@ def build_prompts(reject_note=""):
         "Rule: never pick the same franchise or series that the channel covered recently, and never pick "
         "two videos about the same characters in a row. Variety is more important than chasing one meme."
     )
+    real = fetch_real_trends()
+    if real:
+        sys_prompt += (
+            "\n\nREAL YouTube demand data - the most-viewed anime recap videos of the last 14 days:\n"
+            + real
+            + "\nMatch this demand curve: weak/laughingstock protagonist who becomes a god, bullied-to-OP "
+            "revenge arcs, manhwa office/romance twists ('X loved her... UNTIL Y'), and established "
+            "franchise episodes explained in Hindi/Urdu are what viewers are clicking right now."
+        )
     used = recent(20)
     avoid = ""
     if used:

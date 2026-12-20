@@ -39,8 +39,9 @@ FALLBACK_MODELS    = [m for m in [
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "nvidia/nemotron-3.5-super-vl:free",
 ] ]
-VOICE              = os.environ.get("TTS_VOICE", "en-IN-NeerjaExpressiveNeural")
-TTS_RATE           = os.environ.get("TTS_RATE", "+0%")  # valid edge-tts rate format (+22% English / +0% Romanized Hindi-Urdu); was '150%' -> INVALID -> gTTS fallback -> robot voice
+VOICE              = os.environ.get("TTS_VOICE", "en-IN-PrabhatNeural")  # deep male narrator (was Neerja female)
+TTS_PITCH          = os.environ.get("TTS_PITCH", "-25Hz")  # deepens Prabhat into the chosen boyish-deep voice
+TTS_RATE           = os.environ.get("TTS_RATE", "-5%")  # valid edge-tts rate format; Prabhat reads ~1.5% faster than Neerja, -5% keeps 29k words >= 210 min
 PRIVACY_STATUS     = os.environ.get("PRIVACY_STATUS", "private")  # safe default; set public when confident
 UPLOAD             = os.environ.get("UPLOAD", "1") == "1"
 DRY_RUN            = os.environ.get("DRY_RUN", "0") == "1"
@@ -159,7 +160,10 @@ Topic: {row['topic']}
 Moral: {row['moral']}
 
 Return ONLY a JSON object with these keys:
- "title": max 70 chars, strong curiosity hook, concrete and vivid, no generic suffix,
+ "title": max 70 chars, strong curiosity hook at the START, concrete and vivid,
+    no generic suffix. Trending phrasing right now: weakling-to-god arcs, bullied-to-OP
+    reversals, quirky cause-effect twists ("Sword Ate Its Master" style), manhwa
+    "loved her... UNTIL..." turns - lean the wording toward one of those patterns,
  "description": max 1000 chars. Write it in three parts: (1) a 2-sentence hook that
     names the exact situation and stakes, (2) a spoiler-free 4-6 sentence beat-by-beat
     summary of the story covering its beginning, the turning point and the ending, so a
@@ -214,7 +218,7 @@ def _generate_long_form(sys_prompt, row):
         f"Write the complete narration for one YouTube anime recap episode.\n"
         f"Topic: {topic}\nMoral: {moral}\n\n"
         "STYLE: Roman Urdu + English + Hindi mixed, written in Latin letters only "
-        "(no Devanagari, no Urdu script), one warm female storyteller voice, the way "
+        "(no Devanagari, no Urdu script), one deep, low-pitched male storyteller voice, the way "
         "popular Pakistani YouTube storytelling channels speak.\n\n"
         "DETAILED WRITING RULES - these matter more than anything else:\n"
         "* Explain EVERYTHING. The smallest thing - a glance, a folded letter, a "
@@ -366,7 +370,7 @@ def call_llm(row):
  "description": "2-3 sentences hook + 1 line moral + line: This video features AI-generated visuals and AI narration. + subscribe CTA, max 1000 chars",
  "tags": ["max 15 tags"],
  "moral": "one sentence",
- "narration": "{MIN_WORDS + 500}-{MIN_WORDS + 1500} words continuous narration, written in a Roman Urdu + English + Hindi mixed style (native-written Roman Urdu sentences with English/Hindi verb phrases - like popular Pakistani YouTube storytelling: 'agar aap ne suno to...', 'wo larki sach mein hero ban gyi'). Suited for one warm female voice. Devanagari script NOT used. ABSOLUTE MINIMUM {MIN_WORDS + 300} words, NEVER fewer. Structure it in 14-18 scenes with slow pacing, dramatic peaks, quiet contemplation, and emotional beats. DETAIL IS MANDATORY: explain every small thing - the place, the light, the sounds, what each person thinks and feels, why they act, and what it costs them. Never summarise, never skip time, never gloss over a moment; stage it fully. Every scene should land emotionally. MUST end with the explicit moral.",
+ "narration": "{MIN_WORDS + 500}-{MIN_WORDS + 1500} words continuous narration, written in a Roman Urdu + English + Hindi mixed style (native-written Roman Urdu sentences with English/Hindi verb phrases - like popular Pakistani YouTube storytelling: 'agar aap ne suno to...', 'wo larki sach mein hero ban gyi'). Suited for one deep male voice. Devanagari script NOT used. ABSOLUTE MINIMUM {MIN_WORDS + 300} words, NEVER fewer. Structure it in 14-18 scenes with slow pacing, dramatic peaks, quiet contemplation, and emotional beats. DETAIL IS MANDATORY: explain every small thing - the place, the light, the sounds, what each person thinks and feels, why they act, and what it costs them. Never summarise, never skip time, never gloss over a moment; stage it fully. Every scene should land emotionally. MUST end with the explicit moral.",
  "image_prompts": ["{N_IMAGES} SHORT prompts, each: {style_req}, cinematic, dramatic lighting, <scene description>"],
  "thumbnail_prompt": "one dramatic prompt for a 16:9 thumbnail in {thumbnail_desc}",
  "thumbnail_text": "2-3 ALL-CAPS words for the thumbnail, max 18 characters, a COMPLETE punchy phrase that creates curiosity (e.g. 'CURSED CAT', 'DEAF VIOLINIST', 'BROKE CARPENTER'). Never a cut-off sentence fragment, never the channel name, never generic words like AI/ANIME/RECAP"
@@ -386,7 +390,7 @@ Moral: {row['moral']}"""
         ext_prompt = (
             f"Continue this episode narration seamlessly to its conclusion. "
             f"Topic: {row['topic']}. Moral: {row['moral']}. "
-            "Style: Roman Urdu + English + Hindi mixed, one warm female voice. "
+            "Style: Roman Urdu + English + Hindi mixed, one deep male voice. "
             f"Write the next ~{need} words. Do not repeat or summarise; "
             "finish the story and end with the explicit moral."
         )
@@ -511,7 +515,7 @@ def gen_image(prompt, dest, seed):
 def run_tts(text_file, mp3, srt):
     cmd = [sys.executable, "edge_tts_shim.py", "--file", str(text_file),
            "--write-media", str(mp3), "--write-subtitles", str(srt),
-           "--voice", VOICE, f"--rate={TTS_RATE}"]
+           "--voice", VOICE, f"--rate={TTS_RATE}", f"--pitch={TTS_PITCH}"]
     subprocess.run(cmd, check=True)
 
 def media_duration(path):

@@ -29,7 +29,8 @@ WORK.mkdir(exist_ok=True)
 OUT.mkdir(exist_ok=True)
 
 W, H, FPS = 1080, 1920, 30
-VOICE = os.environ.get("TTS_VOICE", "en-IN-NeerjaExpressiveNeural")
+VOICE = os.environ.get("TTS_VOICE", "en-IN-PrabhatNeural")  # deep male narrator
+PITCH = os.environ.get("TTS_PITCH", "-25Hz")  # deepens Prabhat (chosen boyish-deep voice)
 RATE = os.environ.get("TTS_RATE", "+150%")  # 250 WPM narration speed
 if RATE and RATE[0] not in "+-":
     RATE = "+" + RATE  # edge-tts requires an explicit sign, e.g. +150%
@@ -318,7 +319,8 @@ def tts(text, mp3):
     txt.write_text(text, encoding="utf-8")
     subprocess.run(
         [sys.executable, "edge_tts_shim.py", "--file", str(txt),
-         "--write-media", str(mp3), "--voice", VOICE, f"--rate={RATE}"],
+         "--write-media", str(mp3), "--voice", VOICE, f"--rate={RATE}",
+         f"--pitch={PITCH}"],
         check=True)
 
 
