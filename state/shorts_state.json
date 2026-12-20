@@ -35,6 +35,10 @@
     "GEN17977496282",
     "GEN17977496283",
     "GEN17977496284",
+    "GEN17977687320",
+    "GEN17977687321",
+    "GEN17977687322",
+    "GEN17977687323",
     "GS01",
     "GS02",
     "GS03",
@@ -49,10 +53,10 @@
     "GS12",
     "GS13"
   ],
-  "next": 48,
+  "next": 52,
   "daily": {
     "date": "2026-12-20",
-    "count": 1
+    "count": 5
   },
   "library": [
     {
@@ -229,6 +233,31 @@
       "id": "GEN17977496284",
       "title": "Chhupi Taqat #Shorts",
       "text": "Office mein sab usey 'loser' kehte the kyunki wo bolne mein haklata tha aur kabhi apna haq nahi maang pata tha. Boss roz usse extra kaam karwata aur credit khud le leta. Ek din sabne mil kar us par chori ka ilzaam laga diya taake usey nikal dein. Wo bas muskuraya aur apna laptop khol kar ek 'secret file' projector par chala di. Pata chala wo be-zaban lagne wala shakhs asal mein us company ka undercover owner tha jo apne employees ka asli chehra dekhna chahta tha. Boss ki job usi waqt khatam ho gayi."
+    },
+    {
+      "id": "GEN17977687320",
+      "title": "Dost Ki Bewafai Ka Badla! #Shorts",
+      "text": "Ali ne apni saari jama poonji apne dost Hamza ko London bhejne ke liye de di. Par jab Hamza bada afsar ban kar wapas aaya, toh usne Ali ko pehchanne se inkaar kar diya aur office se baahar nikalwaya. Ali muskuraya aur shanti se baahar chala gaya. Agle din Hamza ko CEO ke cabin mein bulaya gaya. Wahan chairman ki kursi par Ali baitha tha. Hamza ke hosh uff ho gaye. Ali ne contract ke kaagzat uske samne phenke aur kaha, 'Tumhari ye poori company kal raat maine khareed li thi. Dosti ka farz pura hua, ab tumhari bewafai ka hisab hoga.'"
+    },
+    {
+      "id": "GEN17977687321",
+      "title": "Lakdi Ka Katora - Emotional Moral Story #Shorts",
+      "text": "Baap ne poori zindagi mehnat karke betay ko bada afsar banaya. Par ameer hone ke baad betay ko apne boode baap ke purane kapde aur haath se khana khana sharminda karne laga. Usne baap ko ek sasta lakdi ka katora diya aur alag kone mein khana khane ko kaha. Baap ki aankhon mein aansu the, par wo khamosh raha. Agle din, baap ne dekha ki uska chota pota lakdi ka ek tukda tarash raha tha. Betay ne poocha, 'Beta ye kya bana rahe ho?' Pote ne masoomiyat se jawab diya, 'Papa, jab aap boode ho jaoge, toh aapko khana dene ke liye katora bana raha hoon.' Betay ke pairon tale zameen nikal gayi."
+    },
+    {
+      "id": "GEN17977687322",
+      "title": "Ameer Ka Ghuroor Toot Gaya! #Shorts",
+      "text": "Restaurant mein ek ghareeb waiter se galti se ek ameer businessman ke mehange suit par soup gir gaya. Ameer shakhs ne sabke samne use thappad maara aur kehne laga, 'Teri aukaat meri jutey ke barabar bhi nahi hai!' Waiter ne quietly apna chehra saaf kiya aur jeb se ek black card nikal kar manager ko diya. Manager ne card dekhte hi taazeem mein sar jhuka diya. Waiter ne businessman ki taraf dekha aur bola, 'Sir, main waiter nahi, is hotel chain ka naya owner hoon. Aur aapki company ka contract abhi terminate kiya jata hai.' Ameer shakhs ka ghuroor mitti mein mil gaya."
+    },
+    {
+      "id": "GEN17977687323",
+      "title": "Kudrat Ka Insaaf! #Shorts",
+      "text": "Sara ne apne lachari mein ek anjaan mareez ko apni kidney donate ki. Lekin uske laalchi shohar ne use be-aulaad keh kar talaq de di aur ghar se nikal diya. Sara ne kabhi himmat nahi haari aur apni zindagi naye siray se shuru ki. Paanch saal baad, wohi shohar ek aalishan bangley mein driver ki job ke liye interview dene aaya. Jab malkin samne aayi toh woh Sara thi! Wo anjaan mareez darasal ek billionaire ka beta tha jisne Sara ki seerat dekh kar usse shadi kar li thi. Aaj Sara us poore samrajya ki malkin thi aur shohar raste ka bhikari."
+    },
+    {
+      "id": "GEN17977687324",
+      "title": "Behan Ka Zabardast Badla! #Shorts",
+      "text": "Bhai ne zameen bech kar saare paise khud rakhe aur apni apahaj behan ko ek yateem khane mein chod kar America bhaag gaya. Dus saal baad jab woh America se kangal ho kar wapas aaya, toh usne dekha ki unki purani zameen par ek bohot badi company khadi thi. Woh shakhs job maangne andar gaya, toh MD ki kursi par uski wohi behan baithi thi. Behan ne muskura kar kaha, 'Bhai, tumne mujhe akela choda tha, par mere jazbe ne mujhe is muqam par pahunchaya. Yeh poori zameen ab meri hai, aur tum yahan ke guard rahoge.'"
     }
   ]
 }
