@@ -40,6 +40,10 @@
     "GEN17977687322",
     "GEN17977687323",
     "GEN17977687324",
+    "GEN17978484680",
+    "GEN17978484681",
+    "GEN17978484682",
+    "GEN17978484683",
     "GS01",
     "GS02",
     "GS03",
@@ -54,7 +58,7 @@
     "GS12",
     "GS13"
   ],
-  "next": 53,
+  "next": 57,
   "daily": {
     "date": "2026-12-21",
     "count": 1
@@ -259,6 +263,31 @@
       "id": "GEN17977687324",
       "title": "Behan Ka Zabardast Badla! #Shorts",
       "text": "Bhai ne zameen bech kar saare paise khud rakhe aur apni apahaj behan ko ek yateem khane mein chod kar America bhaag gaya. Dus saal baad jab woh America se kangal ho kar wapas aaya, toh usne dekha ki unki purani zameen par ek bohot badi company khadi thi. Woh shakhs job maangne andar gaya, toh MD ki kursi par uski wohi behan baithi thi. Behan ne muskura kar kaha, 'Bhai, tumne mujhe akela choda tha, par mere jazbe ne mujhe is muqam par pahunchaya. Yeh poori zameen ab meri hai, aur tum yahan ke guard rahoge.'"
+    },
+    {
+      "id": "GEN17978484680",
+      "title": "Apno Ka Dhokha #Shorts",
+      "text": "Us ne saari zindagi apne bhai ko parhane ke liye din raat mehnat ki, apni khuwahishat mar di. Lekin jab bhai bara afsar bana, toh us ne bade ghar ki beti se shadi kar ke bhai ko gareeb keh kar ghar se nikal diya. Bohat dukh hua, dil toot gaya. Par waqt ka pahiya ghooma. Aaj wohi bhai corruption ke case mein jail mein hai, aur wohi be-sahara bhai aaj us ka akela zamaanat lene wala hai. Matlab parast dunya mein rishtay paisay se nahi, niyat se chalte hain dost."
+    },
+    {
+      "id": "GEN17978484681",
+      "title": "Be-izzati Ka Badla #Shorts",
+      "text": "Interview panel ne us ke phate purane kapde dekh kar hasi urai aur kaha, yahan cleaners ki vacancy nahi hai. Us ne kuch nahi kaha, bas chup chaap wahan se nikal gaya. Koi gussa nahi, koi shikayat nahi. Lekin us ne haar nahi maani, din raat ek kar ke apni coding skills se ek aisi app bana di jo unhi ki company se hazar guna barh kar bikti hai. Aaj wohi CEO sahab us ke office ke bahar appointment ke liye ghanto se khade hain. Mehnat aisi karo ke shor mach jaye."
+    },
+    {
+      "id": "GEN17978484682",
+      "title": "Maa Ki Qurbani #Shorts",
+      "text": "Beta shehar ja kar bada afsar ban gaya aur maa ko gaon hi chhor diya, kehta tha standard match nahi karta. Maa roz raat ko us ke bachpan ke kapde dekh kar roti thi. Ek din beta achanak gaon aaya, kehne laga office ka tour hai, kuch din rukna hai. Maa ne bina kuch soche apna khet baich kar us ke liye mehnge tohfe khareed layin. Jab bete ne wapas jaate waqt poori sachai batayi ke woh job se nikal chuka hai, toh maa ne gale laga kar kaha, beta fikar kyun karta hai, maa zinda hai na."
+    },
+    {
+      "id": "GEN17978484683",
+      "title": "Kismat Ka Khel #Shorts",
+      "text": "Lottery ki ticket khareedne ke liye us ke paas sirf aakhri pachas rupay bache thay. Dost ne has kar kaha, yeh kismat badalne ka chor rasta hai, mehnat kar. Us ne ticket nahi li aur wohi paisay ek bhookhe bachay ko khana khila diya. Raat ko jab result aaya, toh jis number par us ki nazar thi, wohi number us ke dost ki ticket ka tha jo jeet gaya tha. Woh toot gaya. Par agle hi din, jis bachay ko khana khilaya tha, woh ek arab-pati ka khooya hua beta nikla jis ne inaam mein poori company us ke naam kar di."
+    },
+    {
+      "id": "GEN17978484684",
+      "title": "Asli Insaaf #Shorts",
+      "text": "Amir zaade ne apni gadi se ek gareeb rehri wale ko takkar mari aur paisay phenk kar chala gaya. Sab tamasha dekhte rahe, kisi ki himmat nahi hui bolne ki. Ek chota sa bacha mobile par sab record kar raha tha. Jab us ne video viral karne ki koshish ki, toh amir baap ne use dhamki di. Lekin tabhi wahan ek anjaan shakhs aaya, jis ne court mein aisi gawahi di ke judge bhi hairan reh gaya. Pata chala ke woh wahi marhoom rehri wale ka beta tha, jo aaj usi shehar ka naya SP ban kar aaya tha."
     }
   ]
 }
