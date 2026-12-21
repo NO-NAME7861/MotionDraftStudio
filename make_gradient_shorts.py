@@ -31,7 +31,11 @@ OUT.mkdir(exist_ok=True)
 W, H, FPS = 1080, 1920, 30
 VOICE = os.environ.get("TTS_VOICE", "en-IN-PrabhatNeural")  # deep male narrator
 PITCH = os.environ.get("TTS_PITCH", "-25Hz")  # deepens Prabhat (chosen boyish-deep voice)
-RATE = os.environ.get("TTS_RATE", "+150%")  # 250 WPM narration speed
+# +150% pushed output to 0.193 s/word - below the shim's 0.20 s/word floor - so
+# roughly half the shorts silently fell back to gTTS (robot voice). Measured
+# worst-case base is 0.418 s/word, so +80% guarantees >=0.232 s/word (214-257
+# WPM depending on text) with margin on both sides of the floor.
+RATE = os.environ.get("TTS_RATE", "+80%")
 if RATE and RATE[0] not in "+-":
     RATE = "+" + RATE  # edge-tts requires an explicit sign, e.g. +150%
 PER_RUN = int(os.environ.get("SHORTS_PER_RUN", "5"))
