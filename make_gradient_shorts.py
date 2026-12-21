@@ -169,53 +169,94 @@ def save_state(state):
     STATE_PATH.write_text(json.dumps(state, indent=2), encoding="utf-8")
 
 
-def generate_shorts(n=5):
+def _norm_title(t):
+    return (t or "").replace("#Shorts", "").strip().lower()
+
+
+def generate_shorts(n=5, avoid=None):
     """Write fresh short scripts with Gemini (free tier) or Pollinations.
 
     One call returns all n scripts. Returns [] on any failure so the
     workflow never breaks just because generation was unavailable.
+
+    Title uniqueness: the theme list in the prompt used to be mapped by the
+    LLM straight onto the same literal titles every batch ("Apno Ka Dhokha",
+    "Be-izzati Ka Badla", ...), so every fresh batch was deduped away at
+    upload time and the run produced 0 videos. Now every already-used title
+    is passed in as BANNED, the prompt demands story-specific titles, and
+    any duplicate that still slips through triggers up to 2 re-generations
+    with the offending titles added to the ban list.
     """
+    banned = {_norm_title(t) for t in (avoid or []) if t}
     try:
         from llm_fallback import call_pollinations, call_gemini, gemini_available
-        prompt = (
-            f"Write {n} original Roman Urdu YouTube Shorts scripts. "
-            "Each is an emotionally charged moral story with a twist ending and 70-95 words "
-            "of spoken narration. Mix themes: betrayal by loved ones, a comeback after being "
-            "humiliated, family sacrifice, destiny, justice, hidden power. "
-            "Write narration in Roman Urdu (Latin letters) mixed with common English/Hindi "
-            "words, the way Pakistani storytelling channels speak. Do NOT use Devanagari or "
-            "Urdu script anywhere. "
-            "Return ONLY a JSON object: "
-            '{"shorts": [{"title": "... #Shorts", "text": "..."}]} '
-            "No markdown, no extra keys."
-        )
-        data = None
-        if gemini_available():
-            try:
-                data = call_gemini(
+        out, stamp = [], int(time.time())
+        for attempt in range(3):
+            ban_txt = ""
+            if banned:
+                ban_txt = (
+                    " BANNED titles - never use these or any close variant "
+                    "(they are already on the channel): "
+                    + "; ".join(sorted(banned)[:80]) + "."
+                )
+            prompt = (
+                f"Write {n} original Roman Urdu YouTube Shorts scripts. "
+                "Each is an emotionally charged moral story with a twist ending and 70-95 words "
+                "of spoken narration. Mix themes: betrayal by loved ones, a comeback after being "
+                "humiliated, family sacrifice, destiny, justice, hidden power. "
+                "TITLE RULES: every title must be UNIQUE and specific to that story's "
+                "protagonist, key object or twist (like 'Watchman Ka Asli Roop', "
+                "'Andhi Biwi Ka Qurbani', 'Boorhey Ghadi Saaz Ka Chhupa Raaz'), 3-7 words, "
+                "ending with ' #Shorts'. NEVER use a bare generic theme label as the title "
+                "(patterns like 'Maa Ki Qurbani', 'Kismat Ka Khel', 'Bhai Ka Dhoka' are "
+                "banned - put the story's concrete detail in the title instead). "
+                + ban_txt +
+                "Write narration in Roman Urdu (Latin letters) mixed with common English/Hindi "
+                "words, the way Pakistani storytelling channels speak. Do NOT use Devanagari or "
+                "Urdu script anywhere. "
+                "Return ONLY a JSON object: "
+                '{"shorts": [{"title": "... #Shorts", "text": "..."}]} '
+                "No markdown, no extra keys."
+            )
+            data = None
+            if gemini_available():
+                try:
+                    data = call_gemini(
+                        "You are a viral Roman Urdu YouTube Shorts scriptwriter.",
+                        prompt, temperature=0.95, max_tokens=4000)
+                    log(f"generated shorts via Gemini (attempt {attempt + 1})")
+                except Exception as e:
+                    log(f"Gemini script generation failed: {str(e)[:160]}")
+            if data is None:
+                data = call_pollinations(
                     "You are a viral Roman Urdu YouTube Shorts scriptwriter.",
-                    prompt, temperature=0.95, max_tokens=4000)
-                log("generated shorts via Gemini")
-            except Exception as e:
-                log(f"Gemini script generation failed: {str(e)[:160]}")
-        if data is None:
-            data = call_pollinations(
-                "You are a viral Roman Urdu YouTube Shorts scriptwriter.",
-                prompt, temperature=0.95, max_tokens=1500, expect_json=True)
-            log("generated shorts via Pollinations")
-        items = data.get("shorts") if isinstance(data, dict) else None
-        out = []
-        stamp = int(time.time())
-        for item in items or []:
-            title = (item.get("title") or "").strip()
-            text = (item.get("text") or "").strip()
-            if not title or len(text.split()) < 45:
-                continue
-            out.append({
-                "id": f"GEN{stamp}{len(out)}",
-                "title": title,
-                "text": text,
-            })
+                    prompt, temperature=0.95, max_tokens=1500, expect_json=True)
+                log(f"generated shorts via Pollinations (attempt {attempt + 1})")
+            items = data.get("shorts") if isinstance(data, dict) else None
+            out = []
+            dupes = set()
+            for item in items or []:
+                title = (item.get("title") or "").strip()
+                text = (item.get("text") or "").strip()
+                if not title or len(text.split()) < 45:
+                    continue
+                key = _norm_title(title)
+                if key in banned or any(key == _norm_title(o["title"]) for o in out):
+                    dupes.add(title.replace(" #Shorts", "").strip())
+                    continue
+                out.append({
+                    "id": f"GEN{stamp}{len(out)}",
+                    "title": title,
+                    "text": text,
+                })
+            if len(out) >= n:
+                break
+            if dupes:
+                log(f"attempt {attempt + 1}: {len(dupes)} banned/duplicate title(s) "
+                    f"filtered, regenerating: {', '.join(sorted(dupes))[:160]}")
+                banned |= {_norm_title(t) for t in dupes}
+            elif not out:
+                break  # provider returned garbage - don't spin
         log(f"generated {len(out)} fresh shorts")
         return out[:n]
     except Exception as e:
