@@ -59,7 +59,8 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_MODEL: "nvidia/nemotron-3-ultra-550b-a55b:free"
-          TTS_VOICE: "en-IN-NeerjaExpressiveNeural"
+          TTS_VOICE: "en-IN-PrabhatNeural"
+          TTS_PITCH: "-25Hz"
           EPISODES_CSV: ${{ vars.EPISODES_CSV || 'episodes_100.csv' }}
           EPISODE_TOPIC: ${{ steps.trend.outputs.topic }}
           EPISODE_MORAL: ${{ steps.trend.outputs.moral }}
