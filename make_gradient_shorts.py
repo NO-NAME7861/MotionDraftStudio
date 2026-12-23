@@ -599,13 +599,16 @@ def main():
         seen.add(short["id"])
         pending.append(short)
 
-    if not pending and not dry:
-        # Script library is empty: write a fresh batch with the no-key fallback.
-        generated = generate_shorts(max(5, budget))
+    if not dry and len(pending) < budget:
+        # Top up the queue to the per-run budget: leftovers from a capped or
+        # quota-limited earlier run used to shrink the next batch (e.g. only
+        # 2 pending scripts in a 5 slot), leaving the day short of 5 Shorts.
+        generated = generate_shorts(max(5, budget - len(pending)),
+                                    avoid=[s.get("title", "") for s in pending])
         if generated:
             state.setdefault("library", []).extend(generated)
             save_state(state)
-            pending = generated
+            pending = pending + generated
 
     if not pending:
         log("no pending shorts - add new scripts to SHORTS")
