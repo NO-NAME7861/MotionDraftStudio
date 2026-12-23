@@ -53,6 +53,11 @@
     "GEN17979471000",
     "GEN17979471001",
     "GEN17979471002",
+    "GEN17979471003",
+    "GEN17979471004",
+    "GEN17980157570",
+    "GEN17980157571",
+    "GEN17980157572",
     "GS01",
     "GS02",
     "GS03",
@@ -67,9 +72,9 @@
     "GS12",
     "GS13"
   ],
-  "next": 66,
+  "next": 71,
   "daily": {
-    "date": "2026-12-22",
+    "date": "2026-12-23",
     "count": 5
   },
   "library": [
@@ -347,6 +352,31 @@
       "id": "GEN17979471004",
       "title": "Kachre Mein Milti Taqdeer #Shorts",
       "text": "Rizwan ne apne dost ki lottery ki ticket gusse mein kachre ke dabbe mein phenk di thi, kyunki uska dost roz bekaar ki umeedon mein waqt zaya karta tha. Agle din subah news aayi ke wahi ticket 5 crore ki winner ban gayi hai. Rizwan pagal ho gaya aur kachre ke bare se wo ticket dhoondne laga. Jab wo ticket uske haath lagi, toh usne khushi se cheekh maar di. Lekin tabhi wahan woh saaf safai karne wala buzdil safai wala aaya jisne ticket utha kar pehle hi apne paas rakh li thi. Asal twist yeh tha ke wo buzdil safai wala koi aur nahi, balke uska wahi dost tha jisne badla lene ke liye pehle hi ticket badal di thi."
+    },
+    {
+      "id": "GEN17980157570",
+      "title": "Chai Wale Ki Sunehri Diary #Shorts",
+      "text": "Daily subah yeh gareeb chai wala university ke bahar free chai deta tha, aur ameer students iska mazak udate thay. Ek din ek arrogant boy ne iska cup zameen par phenk diya aur bola, tu kabhi baray level ka nahi ban sakta. Chai wale ne chup chap apni sunehri diary nikali aur usme us larkay ka naam likh liya. Aglay hi din pata chala ke woh university bankrupt ho chuki hai, aur us poor chai wale ne poori property khareed li thi. Twist yeh tha ke woh larka usi ka apna sacha beta tha jo imtehaan le raha tha."
+    },
+    {
+      "id": "GEN17980157571",
+      "title": "Andhay Watchman Ki Qeemti Ghadi #Shorts",
+      "text": "Office ke sab log is andhay watchman ko bekar samajhte thay aur uske samne uska mazaq udate thay. Manager ne uski table se ek qeemti diamond watch chura kar ilzaam bechare watchman par laga diya aur usay dhakke de kar nikal diya. Watchman ne ek lafz nahi bola bas apni pocket se ek purani CCTV recording ki cassette nikal kar table par rakh di. Jab manager ne chonk kar dekha, toh screen par watchman ki nahi balke manager ki apni asli chori chal rahi thi. Andha watchman asal mein company ka maalik tha jo halaat dekhne aya tha."
+    },
+    {
+      "id": "GEN17980157572",
+      "title": "Boorhe Baap Ka Purana Coat #Shorts",
+      "text": "Bete ne apni shadi ke baad boorhe baap ko ghar se nikal diya aur kaha ke aapke purane phatay coat ki wajah se meri society mein insult hoti hai. Baap rotea hua ghar se nikal gaya aur raste mein sadak par gir gaya. Ek ameer businessman ne jab us boorhe ka phata hua coat uthaya, toh uski jeb se ek bank ka check nikla jis par ushi bete ka naam likha tha aur baap ne apni saari jaaydad uske naam kar rakhi thi. Jab beta bhaagta hua hospital pohncha, toh baap ki saansain ruk chuki thin aur peeche sirf pachtawa reh gaya tha."
+    },
+    {
+      "id": "GEN17980157573",
+      "title": "Taxi Driver Ka Aakhri Safar #Shorts",
+      "text": "Siyasatdaan ne jaldi mein taxi hire ki aur driver se bola ke mujhe airport jaldi pohnchao warna main tumhara license cancel karwa dunga. Raste mein jab traffic jam hua, toh siyasatdaan ne driver ko bohot bura bhala kaha aur thappar maarne ki koshish ki. Driver ne halki si muskaan ke sath gadi roki aur piche mud kar dekha, toh woh koi aur nahi balke wahi judge tha jisne is siyasatdaan ki corruption ke khilaf faisla sunana tha. Judge ne apna mask utara aur kaha, ab kismat aur insaaf dono tumhare khilaf hain."
+    },
+    {
+      "id": "GEN17980157574",
+      "title": "Sunehri Angoothi Ka Hidden Raaz #Shorts",
+      "text": "Behan ne saari zindagi mehnat kar ke apne bhai ko parhaya, lekin jab bhai ameer hua toh usne behan ko ghar se be-ghar kar diya aur pehchanne se inkaar kar diya. Behan be-aasra ho kar sadak par beth gayi aur apni ma ki di hui sunehri angoothi dekh kar rone lagi. Ek ajeeb buzurg wahan aya aur bola, yeh angoothi mujhe do, main tumhe iske badle mahal dunga. Jab behan ne angoothi di, toh pata chala ke woh buzurg aur koi nahi balke wahi bhai ka dushman tha jisne sab kuch tabah kar diya tha."
     }
   ]
 }
