@@ -58,6 +58,11 @@
     "GEN17980157570",
     "GEN17980157571",
     "GEN17980157572",
+    "GEN17980157573",
+    "GEN17980157574",
+    "GEN17981043680",
+    "GEN17981043681",
+    "GEN17981043682",
     "GS01",
     "GS02",
     "GS03",
@@ -72,10 +77,10 @@
     "GS12",
     "GS13"
   ],
-  "next": 71,
+  "next": 76,
   "daily": {
-    "date": "2026-12-23",
-    "count": 5
+    "date": "2026-12-24",
+    "count": 4
   },
   "library": [
     {
@@ -377,6 +382,31 @@
       "id": "GEN17980157574",
       "title": "Sunehri Angoothi Ka Hidden Raaz #Shorts",
       "text": "Behan ne saari zindagi mehnat kar ke apne bhai ko parhaya, lekin jab bhai ameer hua toh usne behan ko ghar se be-ghar kar diya aur pehchanne se inkaar kar diya. Behan be-aasra ho kar sadak par beth gayi aur apni ma ki di hui sunehri angoothi dekh kar rone lagi. Ek ajeeb buzurg wahan aya aur bola, yeh angoothi mujhe do, main tumhe iske badle mahal dunga. Jab behan ne angoothi di, toh pata chala ke woh buzurg aur koi nahi balke wahi bhai ka dushman tha jisne sab kuch tabah kar diya tha."
+    },
+    {
+      "id": "GEN17981043680",
+      "title": "Purani Diary Ka Sach #Shorts",
+      "text": "Usne saalon apne bhai ko apne bachchon ki tarah pala, dukan aur ghar sab naam kar diya. Ek din bade bete ne chacha ko ghar se nikalne ka bol diya aur usne khamoshi se bag utha liya. Lekin jab woh jaane laga toh chote bete ne ek purani diary di jisme likha tha ke ye sari property bade bhai ke naam nahi, balki usi chacha ki amaanat thi jinhone apna poora career daaw par laga kar inka future secure kiya tha. Aaj woh zameen par gir kar apne chacha se bheek maang raha tha."
+    },
+    {
+      "id": "GEN17981043681",
+      "title": "Blind Driver Ki Race #Shorts",
+      "text": "Sari raat mehnat karke taxi chalane wala Akbar subah jab ghar pohancha toh uske apne hi jigar ke tukdon ne use be-izzat karke nikal diya ke tu andha baap hamare doston ke samne sharmindagi ki wajah banta hai. Akbar chup chaap road par aa gaya aur apni purani gaadi le kar aisi nikal pada. Sham ko jab ek bade business tycoon ne uski gaadi roki toh pata chala ke woh wahi shakhs tha jisne saalon pehle Akbar ki ankhon ke badle apni sari daulat daan kardi thi aur aaj Akbar usi ki luxury car drive karke apni asli auqaat dikha raha tha."
+    },
+    {
+      "id": "GEN17981043682",
+      "title": "Chai Wala Aur Judge Sahab #Shorts",
+      "text": "Court ke bahar chai bechne wale boot polish karne wale budhe baba par ek ameer vakil ne saare aam chori ka ilzaam laga kar zaleel kiya aur thappad maar diya. Baba ne bas itna kaha ke faisla upar wala karega. Agle din jab wahi vakil ek bade corruption case mein judge ke samne pesh hua, toh bench par baitha munsif koi aur nahi balki wahi budha chai wala tha jisne apni pehchan chupa rakhi thi. Judge ne ek hi faisle mein us vakil ki degree aur uska ghamand dono hamesha ke liye mitti mein mila diye."
+    },
+    {
+      "id": "GEN17981043683",
+      "title": "Maali Ki Beti Ka IAS Safar #Shorts",
+      "text": "Malik ne apne ghar ke maali ki beti ko hamesha naukar ki aulaad samajh kar paanv ki jooti ki tarah rakha aur uske baap ko har baat par zaleel kiya. Maali ki beti ne aansuon ko apni taqat banaya aur din raat parh kar IAS officer ban gayi. Kuch mahine baad jab usi Malik ki company mein ek bade fraud ki investigation shuru hui, toh investigation officer ki kursi par wahi maali ki beti baithi thi. Malik haath jod kar maafi mang raha tha lekin insaaf ka qanoon sabke liye barabar tha."
+    },
+    {
+      "id": "GEN17981043684",
+      "title": "Toota Hua Harmonium Ka Jadoo #Shorts",
+      "text": "Mehfil mein sabne us gareeb fankar ko uske phate hue kapdon aur purane harmonium ki wajah se dhakkhe de kar bahar nikal diya ke yeh mehfil ke qabil nahi hai. Usne koi shiqayat nahi ki aur sadak ke kinare beth kar wahi purana geet gaya. Uska sur sun kar raste se guzarne wala dunya ka sabse bada music producer ruk gaya aur usne wahin us fankar ke paas apna contract sign kar diya. Agli subah wahi fankar usi mehfil ka chief guest ban kar aaya toh sabka sar sharam se jhuka hua tha."
     }
   ]
 }
