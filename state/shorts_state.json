@@ -64,6 +64,11 @@
     "GEN17981043681",
     "GEN17981043682",
     "GEN17981043683",
+    "GEN17981043684",
+    "GEN17982786910",
+    "GEN17982786911",
+    "GEN17982786912",
+    "GEN17982786913",
     "GS01",
     "GS02",
     "GS03",
@@ -78,9 +83,9 @@
     "GS12",
     "GS13"
   ],
-  "next": 77,
+  "next": 82,
   "daily": {
-    "date": "2026-12-24",
+    "date": "2026-12-26",
     "count": 5
   },
   "library": [
@@ -408,6 +413,31 @@
       "id": "GEN17981043684",
       "title": "Toota Hua Harmonium Ka Jadoo #Shorts",
       "text": "Mehfil mein sabne us gareeb fankar ko uske phate hue kapdon aur purane harmonium ki wajah se dhakkhe de kar bahar nikal diya ke yeh mehfil ke qabil nahi hai. Usne koi shiqayat nahi ki aur sadak ke kinare beth kar wahi purana geet gaya. Uska sur sun kar raste se guzarne wala dunya ka sabse bada music producer ruk gaya aur usne wahin us fankar ke paas apna contract sign kar diya. Agli subah wahi fankar usi mehfil ka chief guest ban kar aaya toh sabka sar sharam se jhuka hua tha."
+    },
+    {
+      "id": "GEN17982786910",
+      "title": "Fatey Libas Mein Chhupa Judge #Shorts",
+      "text": "Sheher ke sab se barey ameer ne ek fakeer ko thokar mari aur kaha, 'Tu meri car ki barabari nahi kar sakta.' Fakeer ne muskura kar sirf itna bola, 'Waqt sab ka badalta hai.' Do saal baad wahi ameer aadmi fraud ke case mein phans gaya. Jab woh court pohancha, toh wahan kursi par wahi fakeer baitha tha jo sheher ka naya Chief Justice ban chuka tha. Usne file band karte hue kaha, 'Maine car toh nahi li, par aaj tumhari kismat ka faisla mere hath mein hai.'"
+    },
+    {
+      "id": "GEN17982786911",
+      "title": "Chandi Ki Purani Angothi Ka Raaz #Shorts",
+      "text": "Sameer ne apne chote bhai ko ghar se dhakka de kar nikal diya kyunki woh ghareeb tha. Jaate waqt use sirf ek sasti chandi ki angothi di jo unke marhoom baap ki thi. Sameer ne use kachra samjha. Das saal baad, Sameer karz mein doob gaya aur wahi bhai ek bada jeweler ban kar lauta. Sameer ne poocha, 'Tumne itna paisa kahan se kamaya?' Bhai ne kaha, 'Is sasti angothi mein duniya ka sab se nayab heera chhupa tha jo Abbu ne mere liye chora tha. Tumne lalach dekhi, maine unki nishani.'"
+    },
+    {
+      "id": "GEN17982786912",
+      "title": "Andhey Chashmey Ke Peechey Ki Aankhein #Shorts",
+      "text": "Sarah ki maa hamesha kala chashma pehanti thi. Sarah ko sharam aati thi aur woh apni maa ko doston ke samne nahi lati thi. Ek din Sarah ka bura accident hua aur use foran aankhon ki zaroorat thi. Operation ke baad jab Sarah ne apni maa ko dekha, toh unki dono aankhein gayab thin. Doctor ne bataya, 'Tumhari maa ne bachpan mein hi apni ek aankh tumhe de di thi aur aaj dusri bhi tumhare liye qurban kar di.' Sarah ki cheekh nikal gayi, par ab hamesha ke liye andhera ho chuka tha."
+    },
+    {
+      "id": "GEN17982786913",
+      "title": "Susty Hotel Ka Malik Waiter #Shorts",
+      "text": "Ek ghrauri manager ne apne naye waiter ko zor se thappar mara kyunki usne thora sa soup table par gira diya tha. Manager ne chillate hue kaha, 'Tumhari auqat mere joote saaf karne ki bhi nahi hai.' Aglay hi din hotel ke asal malik ki surprise visit thi. Jab owner meeting room mein aya, toh sab ke hosh urh gaye. Woh wahi waiter tha jisay thappar para tha. Usne file phenk kar kaha, 'Main sirf apne staff ka akhlaq check kar raha tha. Aaj se tumhare liye is hotel ke darwaze band hain.'"
+    },
+    {
+      "id": "GEN17982786914",
+      "title": "Puranay Watchman Ka Sone Ka Qalam #Shorts",
+      "text": "College ke topper ne boodhey watchman ka mazaq udaya aur uske phatey hue purane bag ko kachre mein phenk diya. Watchman ne khamoshi se apna bag uthaya aur wahan se chala gaya. Panch saal baad wahi topper naukri ke liye ek multi-national company gaya. Interview lene wala shakhs wahi watchman tha jo darasal us company ka founder tha aur sirf saadgi mein rehta tha. Usne wahi purana qalam nikal kar kaha, 'Is qalam se aaj tumhari qismat likhi ja sakti thi, lekin tumne insaniyat ki qadar nahi ki. Tum reject ho.'"
     }
   ]
 }
