@@ -109,27 +109,34 @@ def gtts_fallback(args, lang):
             continue
         print(f"gtts chunk {i+1}/{len(chunks)} ({len(chunk)} chars)", flush=True)
         data = None
-        for attempt in range(GTTS_RETRIES):
-            tld = GTTS_TLDS[attempt % len(GTTS_TLDS)]
-            try:
-                tts = gTTS(text=chunk, lang=lang, slow=slow, tld=tld)
-                buf = BytesIO(); tts.write_to_fp(buf)
-                data = buf.getvalue()
-                if len(data) < 1000 or b"<html" in data[:300].lower():
-                    raise RuntimeError("bad audio response")
+        for rnd in range(2):  # rate-limit kicks in ~chunk 32: cool down 5 min and fight again
+            for attempt in range(GTTS_RETRIES):
+                tld = GTTS_TLDS[attempt % len(GTTS_TLDS)]
+                try:
+                    tts = gTTS(text=chunk, lang=lang, slow=slow, tld=tld)
+                    buf = BytesIO(); tts.write_to_fp(buf)
+                    data = buf.getvalue()
+                    if len(data) < 1000 or b"<html" in data[:300].lower():
+                        raise RuntimeError("bad audio response")
+                    break
+                except Exception as e:
+                    wait = min(60, 5 * (2 ** attempt))
+                    print(f"  attempt {attempt+1}/{GTTS_RETRIES} tld={tld} fail: "
+                          f"{str(e)[:90]} (wait {wait}s)", flush=True)
+                    if attempt + 1 < GTTS_RETRIES:
+                        time.sleep(wait)
+            if data is not None:
                 break
-            except Exception as e:
-                wait = min(60, 5 * (2 ** attempt))
-                print(f"  attempt {attempt+1}/{GTTS_RETRIES} tld={tld} fail: "
-                      f"{str(e)[:90]} (wait {wait}s)", flush=True)
-                if attempt + 1 < GTTS_RETRIES:
-                    time.sleep(wait)
+            if rnd == 0:
+                print(f"  chunk {i+1}: all {GTTS_RETRIES} attempts failed - "
+                      f"cooling down 300s (Google rate-limit)", flush=True)
+                time.sleep(300)
         if data is None:
             raise RuntimeError(f"gTTS chunk {i+1}/{len(chunks)} failed after "
-                               f"{GTTS_RETRIES} attempts")
+                               f"{GTTS_RETRIES}x2 attempts")
         part.write_bytes(data)
         out_parts.append(part)
-        time.sleep(0.35)
+        time.sleep(0.6)
 
     mp3_path = pathlib.Path(args.write_media)
     mp3_path.write_bytes(b"".join(p.read_bytes() for p in out_parts))
