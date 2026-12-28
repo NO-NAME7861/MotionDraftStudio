@@ -139,7 +139,15 @@ jobs:
           BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}
           BRAND_TEXT: ${{ vars.BRAND_TEXT || '' }}
           REVIEW: ${{ vars.REVIEW || '0' }}
-        run: python generate_episode.py
+        run: |
+          for attempt in 1 2 3; do
+            if python generate_episode.py; then
+              exit 0
+            fi
+            echo "generate_episode attempt $attempt/3 failed (TTS throttle?) - resuming in 15 min"
+            sleep 900
+          done
+          exit 1
 
       - name: Record daily upload
         if: success() && steps.gate.outputs.run == 'true'

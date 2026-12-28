@@ -109,7 +109,7 @@ def gtts_fallback(args, lang):
             continue
         print(f"gtts chunk {i+1}/{len(chunks)} ({len(chunk)} chars)", flush=True)
         data = None
-        for rnd in range(2):  # rate-limit kicks in ~chunk 32: cool down 5 min and fight again
+        for rnd in range(3):  # Google 429 persists ~15+ min after ~30 chunks: cool down and fight again
             for attempt in range(GTTS_RETRIES):
                 tld = GTTS_TLDS[attempt % len(GTTS_TLDS)]
                 try:
@@ -127,13 +127,13 @@ def gtts_fallback(args, lang):
                         time.sleep(wait)
             if data is not None:
                 break
-            if rnd == 0:
+            if rnd < 2:
                 print(f"  chunk {i+1}: all {GTTS_RETRIES} attempts failed - "
-                      f"cooling down 300s (Google rate-limit)", flush=True)
-                time.sleep(300)
+                      f"cooling down 600s (Google rate-limit)", flush=True)
+                time.sleep(600)
         if data is None:
             raise RuntimeError(f"gTTS chunk {i+1}/{len(chunks)} failed after "
-                               f"{GTTS_RETRIES}x2 attempts")
+                               f"{GTTS_RETRIES}x3 attempts")
         part.write_bytes(data)
         out_parts.append(part)
         time.sleep(0.6)

@@ -103,7 +103,14 @@ jobs:
           if [ "${{ inputs.dry_run }}" = "true" ]; then
             python make_gradient_shorts.py --dry-run
           else
-            python make_gradient_shorts.py
+            for attempt in 1 2 3; do
+              if python make_gradient_shorts.py; then
+                exit 0
+              fi
+              echo "make_gradient_shorts attempt $attempt/3 failed (TTS throttle?) - resuming in 15 min"
+              sleep 900
+            done
+            exit 1
           fi
 
       - name: Save shorts state
