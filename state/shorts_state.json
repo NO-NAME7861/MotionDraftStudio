@@ -74,6 +74,11 @@
     "GEN17984619091",
     "GEN17984619092",
     "GEN17984619093",
+    "GEN17984619094",
+    "GEN17985459480",
+    "GEN17985459481",
+    "GEN17985459482",
+    "GEN17985459483",
     "GS01",
     "GS02",
     "GS03",
@@ -88,9 +93,9 @@
     "GS12",
     "GS13"
   ],
-  "next": 87,
+  "next": 92,
   "daily": {
-    "date": "2026-12-28",
+    "date": "2026-12-29",
     "count": 5
   },
   "library": [
@@ -468,6 +473,31 @@
       "id": "GEN17984619094",
       "title": "Chai Wala Aur VIP Table Ka Maalik #Shorts",
       "text": "Hotel ke manager ne gareeb chai wale ko bahar nikal diya aur bola, 'Yeh VIP logon ki jaga hai, yahan tera koi kaam nahi.' Chai wale ne koi bahas nahi ki, bas chupchap aik chota sa envelope wahan rakh diya aur chala gaya. Manager ne jab envelope khola, toh uss hotel ke 100 percent shares ussi chai wale ke naam par transfer ho chukay thay jisne wohi hotel khareednay ka faisla kiya tha. Manager ke paas pachtaway ke siwa kuch nahi bacha. Ghareeb ko kabhi kamzor mat samjho."
+    },
+    {
+      "id": "GEN17985459480",
+      "title": "Retire Safai Wala Aur Zameen Ka Malik #Shorts",
+      "text": "Salman ne naye office mein kadam rakhte hi purane safai wale par chilana shuru kar diya, \"Tumhari himmat kaise hui meri mehngi car ko hath lagane ki? Nikal jao yahan se!\" Budha shakhs khamoshi se muskura kar bahar chala gaya. Agle din Salman ko pata chala ke uski company ki lease khatam ho chuki hai. Jab wo naye landlord se milne gaya, toh wahan wahi safai wala suit pehen kar betha tha. Usne kaha, \"Beta, car saaf karna mera shauk tha, par ye puri building meri hai.\""
+    },
+    {
+      "id": "GEN17985459481",
+      "title": "Behen Ki Kidney Aur Naya Boss #Shorts",
+      "text": "Ayesha ne apni ek kidney de kar apne bhai Farhan ki jaan bachayi thi. Lekin ameer hote hi Farhan ne apni behen ko ghar se nikal diya, ye keh kar ke \"Tumhari gareebi meri reputation kharab karti hai.\" Do saal baad, Farhan ko ek badi investment ke liye bade tycoon se milna tha. Jab wo office pohancha, toh samne Ayesha bethi thi. Usne Farhan ki file reject karte hue kaha, \"Farhan, tumne mera jism toh tod diya tha, par mera hosla nahi. Aaj tumhare paas paisa hai, par izzat maine kamayi hai.\""
+    },
+    {
+      "id": "GEN17985459482",
+      "title": "Andhay Baap Ki Jhooti Aankhein #Shorts",
+      "text": "Aslam Sahab pichle paanch saal se andhe hone ka natak kar rahe thay taake apne beton ki asliyat jaan sakein. Bada beta unka khana chura leta, aur chota unhe galiyan deta. Sirf unki purani naukrani unka khayal rakhti thi. Ek din Aslam Sahab ne apni wazeeyat nikaali aur sab ke samne achanak apni ankhein kholi. Unhone kaha, \"Maine sab dekh liya hai.\" Unhone apni sari jaidad us naukrani ke naam kar di aur beton ko sadak par nikal diya. Sacha andha wo nahi, balke unke lalach mein doobe bete thay."
+    },
+    {
+      "id": "GEN17985459483",
+      "title": "Phatey Bag Wala Gold Medalist CEO #Shorts",
+      "text": "Zeeshan ke phatey hue school bag ka sab mazak udate thay. Ek ameer larke ne uske bag mein kachra daal diya aur kaha, \"Tumhari jagah kachre ke dher par hai.\" Zeeshan ne aansu pi liye aur sirf apni parhai par tawajjo di. Dus saal baad, wahi ameer larka naukri ki talash mein dar-badar bhatak raha tha. Jab wo ek top IT company ke interview ke liye gaya, toh CEO ki kursi par Zeeshan betha tha. Zeeshan ne wahi purana bag dikhaya aur kaha, \"Is bag ne mujhe larna sikhaya tha, tumhare paise ne sirf ghurur.\""
+    },
+    {
+      "id": "GEN17985459484",
+      "title": "Gusse Wale Manager Ki Atki Hui Saans #Shorts",
+      "text": "Arshad ko uske manager ne sirf ek glass tootne par naukri se nikal diya tha. Mahino baad, Arshad ek chote se dhaba par kaam kar raha tha. Achanak wahi manager wahan aya aur khate waqt uske gale mein niwala atak gaya. Wo neela par raha tha aur koi madad ko nahi aya. Arshad ne bhag kar uski jaan bachayi. Manager sharminda ho kar rone laga aur maafi mangi. Arshad ne kaha, \"Sir, maine insan hone ka farz nibhaya hai. Aapne jo kiya wo aapka kirdar tha, jo maine kiya wo mera.\""
     }
   ]
 }
