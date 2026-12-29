@@ -187,3 +187,20 @@ jobs:
             work/qa_*.png
           retention-days: 14
 
+  # Explicit chain trigger: GITHUB_TOKEN-dispatched runs do not emit
+  # workflow_run events, so notify the cloud scheduler ourselves (success,
+  # failure or skipped gate alike) to queue the next long/short or a keeper.
+  notify-scheduler:
+    needs: generate-and-upload
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Trigger MotionDraft Auto Scheduler
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run auto_scheduler.yml --repo "$REPO" --ref main
+

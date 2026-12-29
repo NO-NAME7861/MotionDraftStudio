@@ -45,3 +45,20 @@ jobs:
           time.sleep(s)
           print("keeper done at", datetime.now(timezone.utc).isoformat(), flush=True)
           PY
+
+  # Explicit chain trigger: GITHUB_TOKEN-dispatched runs do not emit
+  # workflow_run events, so wake the cloud scheduler ourselves when the nap
+  # finishes (new quota day, next 5.5h hop, or a retry after cooldown).
+  notify-scheduler:
+    needs: sleep
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Trigger MotionDraft Auto Scheduler
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run auto_scheduler.yml --repo "$REPO" --ref main
