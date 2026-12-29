@@ -36,7 +36,10 @@ permissions:
   contents: write
 
 concurrency:
-  group: youtube-upload-queue
+  # Own group: Shorts use a dedicated Google project (SHORTS_TOKEN_JSON,
+  # separate 10,000-unit quota), so they run in parallel with long renders
+  # instead of waiting behind them in youtube-upload-queue.
+  group: youtube-shorts-queue
   cancel-in-progress: false
 
 jobs:

@@ -9,18 +9,23 @@ local PC or on GitHub's (heavily delayed) cron.
 Goal every quota day ((UTC-8h).date(), resets 08:00 UTC):
   5 long videos (Daily Episode Upload) + 5 Shorts (Shorts Upload (Daily)).
 
-The repo-wide concurrency group `youtube-upload-queue` allows only
-1 running + 1 pending run, and a NEW dispatch cancels the existing pending run.
-So:
-  * if anything is already pending -> do nothing
-  * if a long is running -> queue today's Shorts (if not done) else the next long
-  * if Shorts is running -> queue the next long
-  * if nothing is running -> start a long, else Shorts
-  * if the next run is in cooldown (failed recently or the same workflow just
-    finished) -> start a napping Quota Day Keeper that re-triggers this
-    scheduler when the cooldown expires
+Two independent lanes:
+  * Longs  - concurrency group `youtube-upload-queue` (one long at a time;
+             shared 10,000-unit Google project, 5 x 1700 units = 8500).
+  * Shorts - concurrency group `youtube-shorts-queue` + dedicated Google
+             project/token (`SHORTS_TOKEN_JSON`, its own 10,000 units), so
+             Shorts upload in parallel with the long renders (5 x 1650).
+Every scheduler tick evaluates both lanes:
+  * if a lane still needs work, is idle (no running/pending run) and not in
+    cooldown -> dispatch it immediately
+  * if the lane is busy with a pending/queued run -> leave it alone
+  * if a lane is in cooldown (its last run failed within 15 min, or any run
+    completed within the last 3 min) -> start a napping Quota Day Keeper
+    that re-triggers this scheduler when the cooldown expires
   * when the quota day is complete -> keep a Keeper sleeping until the next
-    08:00 UTC reset, hopping in <=5.5h chunks, so the next day starts itself.
+    08:00 UTC reset, hopping in <=5.5h chunks, so the next day starts itself
+State is reconciled against quota_ledger.json (bucket main = longs,
+bucket shorts = shorts) so a lost state push can never upload >5/day.
 
 Set DRY_RUN=1 to print the decision without dispatching.
 """
@@ -34,9 +39,11 @@ REPO = os.environ.get("REPO") or os.environ.get("GITHUB_REPOSITORY", "")
 DRY = os.environ.get("DRY_RUN", "0") == "1"
 LONG_WF = "Daily Episode Upload"
 SHORTS_WF = "Shorts Upload (Daily)"
+LONG_GROUP = "youtube-upload-queue"
+SHORTS_GROUP = "youtube-shorts-queue"
 # every workflow that uses concurrency group `youtube-upload-queue`
 QUEUE_WFS = {
-    LONG_WF, SHORTS_WF, "Betrayal Chronicles (Daily)", "Explainer Series (Daily)",
+    LONG_WF, "Betrayal Chronicles (Daily)", "Explainer Series (Daily)",
     "God-Level System Explainer Series (Daily)", "GEN-Z Anime Series (Daily)",
     "Pills Explainer Series (Daily)", "Solo Explainer Series (Daily)",
     "Transmigration Betrayal Series (Daily)",
@@ -86,7 +93,7 @@ def main():
     longs_state = int(longs.get("count", 0)) if longs.get("date") == today else 0
     shorts = load("state/shorts_state.json", {})
     sd = shorts.get("daily") or {}
-    shorts_done = int(sd.get("count", 0)) if sd.get("date") == today else 0
+    shorts_state = int(sd.get("count", 0)) if sd.get("date") == today else 0
     ledger = load("state/quota_ledger.json", {})
     buckets = (ledger.get("buckets") or {}) if ledger.get("date") == today else {}
     main_bucket = buckets.get("main") or {}
@@ -96,14 +103,14 @@ def main():
     # make us upload (or queue) more than 5 longs / 5 shorts or spin on a
     # gate that keeps saying no.
     longs_done = max(longs_state, int(main_bucket.get("uploads") or 0))
-    shorts_done = max(shorts_done, int(shorts_bucket.get("uploads") or 0))
+    shorts_done = max(shorts_state, int(shorts_bucket.get("uploads") or 0))
     longs_capacity_ok = main_units + LONG_UNITS + SAFETY_UNITS <= DAILY_UNITS
     print(f"[{now:%Y-%m-%d %H:%M}Z] quota_day={today} longs={longs_done}/{LONG_LIMIT} "
           f"(state={longs_state}, main_units={main_units}) "
-          f"shorts={shorts_done}/{SHORTS_LIMIT} ledger_date={ledger.get('date')} "
-          f"buckets={json.dumps(buckets)}", flush=True)
+          f"shorts={shorts_done}/{SHORTS_LIMIT} (state={shorts_state}) "
+          f"ledger_date={ledger.get('date')} buckets={json.dumps(buckets)}", flush=True)
 
-    r = gh("run", "list", "--repo", REPO, "--limit", "50", "--json",
+    r = gh("run", "list", "--repo", REPO, "--limit", "60", "--json",
            "workflowName,status,conclusion,createdAt,updatedAt")
     if r.returncode != 0:
         print("gh run list failed:", r.stderr.strip()[:300], flush=True)
@@ -113,16 +120,27 @@ def main():
     except Exception:
         print("could not parse runs:", (r.stdout or "")[:200], flush=True)
         return 1
-    active = [x for x in runs
-              if x.get("workflowName") in QUEUE_WFS and x.get("status") != "completed"]
-    pending = [x for x in active if x.get("status") != "in_progress"]
-    running = [x for x in active if x.get("status") == "in_progress"]
+
+    def lane_status(wf):
+        active = [x for x in runs
+                  if x.get("workflowName") == wf and x.get("status") != "completed"]
+        running = any(x.get("status") == "in_progress" for x in active)
+        pending = any(x.get("status") != "in_progress" for x in active)
+        return running, pending
+
+    long_running, long_pending = lane_status(LONG_WF)
+    shorts_running, shorts_pending = lane_status(SHORTS_WF)
+    other_active = [x for x in runs
+                    if x.get("workflowName") in (QUEUE_WFS - {LONG_WF})
+                    and x.get("status") != "completed"]
     keeper_active = any(x.get("workflowName") == KEEPER_WF and x.get("status") != "completed"
                         for x in runs)
-    print("active:", [(x.get("workflowName"), x.get("status")) for x in active], flush=True)
-    if pending:
-        print("pending slot already occupied - nothing to do", flush=True)
-        return 0
+    print("lanes:", {
+        "long": "running" if long_running else "pending" if long_pending else "idle",
+        "shorts": "running" if shorts_running else "pending" if shorts_pending else "idle",
+        "other": [x.get("workflowName") for x in other_active],
+        "keeper": "active" if keeper_active else "idle",
+    }, flush=True)
 
     def blocked_until(wf):
         """Return the time a workflow's cooldown ends, or None if it may run."""
@@ -191,51 +209,45 @@ def main():
         dispatch_keeper(until, why)
         return 0
 
-    run_long = any(x.get("workflowName") == LONG_WF for x in running)
-    run_shorts = any(x.get("workflowName") == SHORTS_WF for x in running)
+    dispatched = False
+    retry_at = None
 
-    if run_long:
-        if shorts_done < SHORTS_LIMIT:
-            res = try_dispatch_shorts()
-            if res == DISPATCHED:
-                return 0
-            return nap(res, "shorts cooldown while a long is running")
-        if longs_done + 1 < LONG_LIMIT and longs_capacity_ok:
-            res = try_dispatch_long()
-            if res == DISPATCHED:
-                return 0
-            return nap(res, "long cooldown while a long is running")
-        print("long running; nothing else to queue", flush=True)
-        return 0
-
-    if run_shorts:
-        if longs_done < LONG_LIMIT and longs_capacity_ok:
-            res = try_dispatch_long()
-            if res == DISPATCHED:
-                return 0
-            return nap(res, "long cooldown while shorts are running")
-        print("shorts running; nothing else to queue", flush=True)
-        return 0
-
-    if running:
-        print("another upload workflow is running; waiting", flush=True)
-        return 0
-
-    # Nothing running or pending.
-    if longs_done < LONG_LIMIT and longs_capacity_ok:
-        res = try_dispatch_long()
+    def note(res):
+        nonlocal dispatched, retry_at
         if res == DISPATCHED:
-            return 0
-        return nap(res, "long cooldown")
+            dispatched = True
+        else:
+            retry_at = res if retry_at is None else min(retry_at, res)
 
-    if longs_done < LONG_LIMIT and not longs_capacity_ok:
+    # Shorts lane: dedicated Google project + own concurrency group, runs in
+    # parallel with the long renders.
+    if shorts_done < SHORTS_LIMIT:
+        if not (shorts_running or shorts_pending):
+            note(try_dispatch_shorts())
+
+    # Longs lane: one long at a time in `youtube-upload-queue`.
+    if longs_done < LONG_LIMIT and longs_capacity_ok:
+        if not (long_running or long_pending):
+            if other_active:
+                print("long queue busy with another workflow; waiting", flush=True)
+            else:
+                note(try_dispatch_long())
+    elif longs_done < LONG_LIMIT:
         print("no more longs today: main project quota exhausted", flush=True)
 
-    if shorts_done < SHORTS_LIMIT:
-        res = try_dispatch_shorts()
-        if res == DISPATCHED:
-            return 0
-        return nap(res, "shorts cooldown")
+    if dispatched:
+        if retry_at:
+            nap(retry_at, "cooldown waiting lane")
+        return 0
+
+    lanes_need_work = (shorts_done < SHORTS_LIMIT
+                       or (longs_done < LONG_LIMIT and longs_capacity_ok))
+    if lanes_need_work:
+        if retry_at:
+            return nap(retry_at, "cooldown waiting lane")
+        print("active upload run(s) already cover the remaining lanes; nothing to queue",
+              flush=True)
+        return 0
 
     # Quota day complete -> keep the chain alive until the next 08:00 UTC reset
     # with a sleeping keeper (GitHub cron is heavily delayed on this repo and
