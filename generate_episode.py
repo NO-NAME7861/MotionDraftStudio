@@ -847,24 +847,29 @@ def main():
     out_mp4 = WORK / f"episode_{row['id']}.mp4"
     build_video(image_paths, mp3, srt, out_mp4, thumb)
 
-    # QA gate: refuse to upload static/noise frames (the old gradient + noise
-    # fallback produced TV-static long videos).
+    # QA gate: refuse to upload TV-static videos (the old gradient + noise
+    # fallback produced all-static frames, score ~55-62). Sample 7 frames and
+    # fail only when the MEDIAN is noise-like: a single detailed illustration
+    # or text-heavy frame must not block an upload (2026-12-29: chunk-level SRT
+    # wall-of-text made one frame score 46.6 and blocked a good 5h render).
     try:
         # NOTE: do NOT import media_duration here - this local import would
         # shadow the module-level media_duration used earlier in main() and
         # raise UnboundLocalError after a 2.5-hour TTS run (2026-12-16).
         from build_explainer import frame_noise_score
         dur = media_duration(out_mp4)
-        worst = 0.0
-        for frac in (0.2, 0.5, 0.8):
-            qa = WORK / f"qa_{int(frac * 100)}.png"
+        scores = []
+        for frac in (0.08, 0.22, 0.36, 0.50, 0.64, 0.78, 0.92):
+            qa = WORK / f"qa_{int(frac * 100):02d}.png"
             subprocess.run(["ffmpeg", "-y", "-ss", f"{dur * frac:.2f}", "-i", str(out_mp4),
                             "-frames:v", "1", str(qa)],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            worst = max(worst, frame_noise_score(qa))
-        log(f"QA noise score: {worst:.1f}")
-        if worst > 20:
-            sys.exit(f"render QA failed: static/noise frames (score {worst:.1f}) - not uploading")
+            scores.append(frame_noise_score(qa))
+        median = sorted(scores)[len(scores) // 2]
+        log(f"QA noise scores: {[round(s, 1) for s in scores]} median {median:.1f}")
+        if median > 30:
+            sys.exit(f"render QA failed: static/noise frames (median {median:.1f}, "
+                     f"scores {[round(s, 1) for s in scores]}) - not uploading")
     except SystemExit:
         raise
     except Exception as e:

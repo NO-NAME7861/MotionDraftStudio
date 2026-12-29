@@ -86,6 +86,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TTS_VOICE: "en-IN-PrabhatNeural"  # male narrator (was Neerja female)
           TTS_PITCH: "+0Hz"  # natural male voice (was -25Hz: user said too deep)
+          TTS_SKIP_EDGE: ${{ vars.TTS_SKIP_EDGE || '1' }}  # CI runners IP-blocked by edge-tts -> offline Piper
           SHORTS_PER_RUN: ${{ inputs.count || '4' }}
           SHORTS_DAILY_LIMIT: ${{ inputs.burst == true && '50' || '5' }}
           # Never spend upload slots that today's longs still need.

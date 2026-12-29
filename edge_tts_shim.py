@@ -148,25 +148,56 @@ def gtts_fallback(args, lang):
     print(f"wrote {mp3_path} ({mp3_path.stat().st_size} bytes)", flush=True)
 
     if args.write_subtitles:
-        dur_total = media_duration(mp3_path)
-        total_chars = sum(len(c) for c in chunks) or 1
-        lines = []
-        t = 0.0
-        for i, chunk in enumerate(chunks):
-            if dur_total > 0:
-                dur = dur_total * (len(chunk) / total_chars)
-            else:
-                dur = max(60.0, len(words) / 2.5) / len(chunks)
-            lines.append(f"{i+1}\n"
-                         f"{_hms(t)} --> {_hms(t + dur)}\n"
-                         f"{chunk}\n\n")
-            t += dur
-        pathlib.Path(args.write_subtitles).write_text("\n".join(lines), encoding="utf-8")
+        _write_srt(chunks, media_duration(mp3_path), args.write_subtitles)
 
 
 def _hms(s):
     h, r = divmod(int(s), 3600); m, sec = divmod(r, 60); ms = int((s - int(s)) * 1000)
     return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
+
+
+def _srt_cues(text, maxlen=100):
+    """Short readable subtitle cues (~100 chars, sentence/word boundaries).
+
+    Chunk-level cues (2000-char paragraphs) burned a wall of text over the
+    whole frame - the render QA flagged it as noise and blocked upload
+    (2026-12-29: score 46.6 vs limit 20).
+    """
+    import re
+    parts = re.split(r"(?<=[.!?…])\s+", re.sub(r"\s+", " ", text).strip())
+    cues, cur = [], ""
+    for p in parts:
+        while len(p) > maxlen:
+            cut = p.rfind(" ", 0, maxlen)
+            if cut < 40:
+                cut = maxlen
+            if cur:
+                cues.append(cur); cur = ""
+            cues.append(p[:cut].strip()); p = p[cut:].strip()
+        if not cur:
+            cur = p
+        elif len(cur) + 1 + len(p) <= maxlen:
+            cur += " " + p
+        else:
+            cues.append(cur); cur = p
+    if cur:
+        cues.append(cur)
+    return [c for c in cues if c]
+
+
+def _write_srt(chunks, dur_total, srt_path):
+    cues = []
+    for chunk in chunks:
+        cues.extend(_srt_cues(chunk))
+    if not cues:
+        return
+    total_chars = sum(len(c) for c in cues) or 1
+    lines, t = [], 0.0
+    for i, cue in enumerate(cues):
+        dur = (dur_total * len(cue) / total_chars) if dur_total > 0 else 6.0
+        lines.append(f"{i+1}\n{_hms(t)} --> {_hms(t + dur)}\n{cue}\n\n")
+        t += dur
+    pathlib.Path(srt_path).write_text("".join(lines), encoding="utf-8")
 
 
 def piper_fallback(args):
@@ -192,10 +223,10 @@ def piper_fallback(args):
         urllib.request.urlretrieve(url, tmp)
         tmp.replace(dest)
     voice = PiperVoice.load(str(onnx))
-    # pace to clear the 210-min gate: ryan-medium base ~0.275 s/word;
-    # LS 2.0 -> ~0.46 s/word -> 29k words ~ 222 min (matches Prabhat -5% pacing)
+    # pace to clear the 210-min gate: measured on real Roman-Urdu narration,
+    # LS 1.25 -> 0.376 s/word -> 35k words ~ 220 min (~4h at 38.5k words)
     syn_cfg = SynthesisConfig(
-        length_scale=float(os.environ.get("PIPER_LENGTH_SCALE", "1.6")))
+        length_scale=float(os.environ.get("PIPER_LENGTH_SCALE", "1.25")))
 
     # ~2000-char chunks at word boundaries (same shape as gTTS chunks)
     chunks, cur, cur_len = [], [], 0
@@ -236,14 +267,7 @@ def piper_fallback(args):
     print(f"wrote {mp3_path} ({mp3_path.stat().st_size} bytes)", flush=True)
 
     if args.write_subtitles:
-        dur_total = media_duration(mp3_path)
-        total_chars = sum(len(c) for c in chunks) or 1
-        lines, t = [], 0.0
-        for i, chunk in enumerate(chunks):
-            dur = (dur_total * (len(chunk) / total_chars)) if dur_total > 0 else 60.0
-            lines.append(f"{i+1}\n{_hms(t)} --> {_hms(t + dur)}\n{chunk}\n\n")
-            t += dur
-        pathlib.Path(args.write_subtitles).write_text("".join(lines), encoding="utf-8")
+        _write_srt(chunks, media_duration(mp3_path), args.write_subtitles)
 
 
 def main():
@@ -262,6 +286,16 @@ def main():
     if voice != (args.voice or DEFAULT_VOICE):
         print(f"voice switch: {args.voice or '(default)'} -> {voice} "
               f"(script={lang})", flush=True)
+
+    if os.environ.get("TTS_SKIP_EDGE", "0") == "1":
+        print("TTS_SKIP_EDGE=1 - direct offline Piper (edge-tts IP-blocked on CI)", flush=True)
+        try:
+            piper_fallback(args)
+            return
+        except Exception as e:
+            print(f"piper fallback failed: {str(e)[:200]} - trying gTTS", flush=True)
+        gtts_fallback(args, lang)
+        return
 
     for attempt in range(1, EDGE_RETRIES + 1):
         for leftover in (args.write_media, args.write_subtitles):
