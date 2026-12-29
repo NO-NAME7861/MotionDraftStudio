@@ -1,0 +1,38 @@
+name: MotionDraft Auto Scheduler
+
+# Cloud-side dispatcher for MotionDraft Studio (replaces the local PC
+# scheduler.ps1 for this repo): every 10 minutes it reads state and queues
+# the next upload run in the repo-wide `youtube-upload-queue` concurrency
+# group, so the daily 5 longs + 5 Shorts happen even when the PC is off.
+# Decision logic lives in .github/scripts/auto_dispatch.py
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: md-auto-scheduler
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            state
+            .github/scripts
+          sparse-checkout-cone-mode: false
+
+      - name: Decide and queue next upload run
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: python3 .github/scripts/auto_dispatch.py
