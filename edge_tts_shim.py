@@ -33,6 +33,11 @@ GTTS_RETRIES = int(os.environ.get("GTTS_RETRIES", "8"))  # was 4: chunk 32/56 di
 GTTS_TLDS = [t.strip() for t in os.environ.get(
     "GTTS_TLDS", "co.in,com,co.uk,com.au,ca,ie").split(",") if t.strip()]
 DEFAULT_VOICE = "en-IN-PrabhatNeural"  # deep male narrator (was Neerja female)
+# Offline fallback: edge-tts blocks runner IPs and gTTS 429s after ~30 chunks;
+# Piper runs locally with no rate limit (ryan-medium RTF ~0.17 = 3.5h audio in ~40 min).
+PIPER_VOICE_URL = os.environ.get(
+    "PIPER_VOICE_URL",
+    "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/en_US-ryan-medium.onnx")
 
 
 def media_duration(path):
@@ -164,6 +169,83 @@ def _hms(s):
     return f"{h:02d}:{m:02d}:{sec:02d},{ms:03d}"
 
 
+def piper_fallback(args):
+    """Offline neural TTS - immune to edge-tts IP blocks and gTTS 429s."""
+    import tempfile
+    import urllib.request
+    import wave as wave_mod
+    from piper_tts import PiperVoice, SynthesisConfig
+
+    text = pathlib.Path(args.file).read_text(encoding="utf-8")
+    print("piper offline fallback (male narrator, no rate limit)", flush=True)
+
+    vdir = pathlib.Path(os.environ.get("PIPER_VOICE_DIR") or
+                        pathlib.Path(tempfile.gettempdir()) / "piper-voice")
+    vdir.mkdir(parents=True, exist_ok=True)
+    onnx = vdir / pathlib.Path(PIPER_VOICE_URL).name
+    json_url = PIPER_VOICE_URL + ".json"
+    for url, dest in ((PIPER_VOICE_URL, onnx), (json_url, pathlib.Path(str(onnx) + ".json"))):
+        if dest.exists() and dest.stat().st_size > 1000:
+            continue
+        print(f"downloading piper voice: {url}", flush=True)
+        tmp = pathlib.Path(str(dest) + ".part")
+        urllib.request.urlretrieve(url, tmp)
+        tmp.replace(dest)
+    voice = PiperVoice.load(str(onnx))
+    # pace to clear the 210-min gate: ryan-medium base ~0.275 s/word;
+    # LS 2.0 -> ~0.46 s/word -> 29k words ~ 222 min (matches Prabhat -5% pacing)
+    syn_cfg = SynthesisConfig(
+        length_scale=float(os.environ.get("PIPER_LENGTH_SCALE", "2.0")))
+
+    # ~2000-char chunks at word boundaries (same shape as gTTS chunks)
+    chunks, cur, cur_len = [], [], 0
+    for w in text.split():
+        if cur_len + len(w) + 1 > 2000:
+            chunks.append(" ".join(cur)); cur, cur_len = [], 0
+        cur.append(w); cur_len += len(w) + 1
+    if cur:
+        chunks.append(" ".join(cur))
+    if not chunks:
+        chunks = [text]
+
+    key = hashlib.sha1(text.encode("utf-8")).hexdigest()[:12]
+    cache = pathlib.Path(str(args.write_media) + f".piper-{key}")
+    cache.mkdir(parents=True, exist_ok=True)
+    parts = []
+    for i, chunk in enumerate(chunks):
+        part = cache / f"chunk_{i:03d}.wav"
+        if part.exists() and part.stat().st_size > 1000:
+            print(f"piper chunk {i+1}/{len(chunks)} cached", flush=True)
+            parts.append(part)
+            continue
+        print(f"piper chunk {i+1}/{len(chunks)} ({len(chunk)} chars)", flush=True)
+        with wave_mod.open(str(part), "wb") as wf:
+            voice.synthesize_wav(chunk, wf, syn_config=syn_cfg)
+        parts.append(part)
+
+    mp3_path = pathlib.Path(args.write_media)
+    concat_list = cache / "concat.txt"
+    concat_list.write_text(
+        "\n".join(f"file '{p.as_posix()}'" for p in parts) + "\n", encoding="utf-8")
+    r = subprocess.run(
+        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat_list),
+         "-codec:a", "libmp3lame", "-qscale:a", "4", str(mp3_path)],
+        capture_output=True, text=True)
+    if r.returncode != 0 or not mp3_path.exists():
+        raise RuntimeError(f"ffmpeg concat failed: {r.stderr[-200:]}")
+    print(f"wrote {mp3_path} ({mp3_path.stat().st_size} bytes)", flush=True)
+
+    if args.write_subtitles:
+        dur_total = media_duration(mp3_path)
+        total_chars = sum(len(c) for c in chunks) or 1
+        lines, t = [], 0.0
+        for i, chunk in enumerate(chunks):
+            dur = (dur_total * (len(chunk) / total_chars)) if dur_total > 0 else 60.0
+            lines.append(f"{i+1}\n{_hms(t)} --> {_hms(t + dur)}\n{chunk}\n\n")
+            t += dur
+        pathlib.Path(args.write_subtitles).write_text("".join(lines), encoding="utf-8")
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--file", required=True)
@@ -207,8 +289,13 @@ def main():
             print(f"edge-TTS retry in {wait}s ...", flush=True)
             time.sleep(wait)
 
-    print("edge-TTS failed - falling back to gTTS", flush=True)
-    time.sleep(15)  # give a 429 room to cool down
+    print("edge-TTS failed - falling back to offline Piper", flush=True)
+    time.sleep(15)  # give edge a 429 room to cool down
+    try:
+        piper_fallback(args)
+        return
+    except Exception as e:
+        print(f"piper fallback failed: {str(e)[:200]} - trying gTTS", flush=True)
     gtts_fallback(args, lang)
 
 
