@@ -16,7 +16,7 @@ on:
   schedule:
     - cron: '*/10 * * * *'
   workflow_run:
-    workflows: ["Daily Episode Upload", "Shorts Upload (Daily)"]
+    workflows: ["Daily Episode Upload", "Shorts Upload (Daily)", "Quota Day Keeper"]
     types: [completed, in_progress]
   workflow_dispatch:
 

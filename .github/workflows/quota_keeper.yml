@@ -1,0 +1,47 @@
+name: Quota Day Keeper
+
+# Sleeps until the next quota-day reset (08:00 UTC = 13:00 PKT) or a 5.5h hop,
+# then exits. Its completion triggers the MotionDraft Auto Scheduler
+# (workflow_run), which starts the new day's first long video or relaunches
+# another keeper hop. This keeps the daily 5 longs + 5 Shorts chain alive
+# without the local PC and without relying on GitHub's (heavily delayed) cron.
+
+on:
+  workflow_dispatch:
+    inputs:
+      wake_at:
+        description: "Next quota reset, ISO UTC (e.g. 2026-12-30T08:00:00Z)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: md-quota-keeper
+  cancel-in-progress: false
+
+jobs:
+  sleep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Sleep until wake_at (max 5.5h hop)
+        env:
+          WAKE_AT: ${{ inputs.wake_at }}
+        run: |
+          python3 - <<'PY'
+          import os, time
+          from datetime import datetime, timezone
+          w = os.environ.get("WAKE_AT", "").strip()
+          print("now:", datetime.now(timezone.utc).isoformat(), "wake_at:", w, flush=True)
+          if not w:
+              raise SystemExit("wake_at input missing")
+          target = datetime.fromisoformat(w.replace("Z", "+00:00")).timestamp()
+          remaining = target - time.time()
+          hop = 5.5 * 3600
+          s = max(0.0, min(remaining, hop))
+          print(f"sleeping {s/60:.1f} min (remaining to reset {remaining/60:.1f} min)", flush=True)
+          time.sleep(s)
+          print("keeper done at", datetime.now(timezone.utc).isoformat(), flush=True)
+          PY

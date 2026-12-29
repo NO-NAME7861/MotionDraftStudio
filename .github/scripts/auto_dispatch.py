@@ -39,6 +39,15 @@ QUEUE_WFS = {
 LONG_LIMIT = 5
 SHORTS_LIMIT = 5
 FAIL_COOLDOWN_MIN = 15
+KEEPER_WF = "Quota Day Keeper"
+
+
+def next_quota_reset(now):
+    """Next 08:00 UTC boundary where (UTC-8h).date() flips to a new quota day."""
+    reset = now.replace(hour=8, minute=0, second=0, microsecond=0)
+    if reset <= now:
+        reset += timedelta(days=1)
+    return reset
 
 
 def gh(*args):
@@ -123,6 +132,16 @@ def main():
             print("  ->", (res.stdout or res.stderr).strip()[:200] or f"exit {res.returncode}",
                   flush=True)
 
+    def dispatch_keeper():
+        wake = next_quota_reset(now).strftime("%Y-%m-%dT%H:%M:%SZ")
+        cmd = ["workflow", "run", "quota_keeper.yml", "--repo", REPO, "--ref", "main",
+               "-f", f"wake_at={wake}"]
+        print("DISPATCH keeper:", " ".join(cmd), flush=True)
+        if not DRY:
+            res = gh(*cmd)
+            print("  ->", (res.stdout or res.stderr).strip()[:200] or f"exit {res.returncode}",
+                  flush=True)
+
     run_long = any(x.get("workflowName") == LONG_WF for x in running)
     run_shorts = any(x.get("workflowName") == SHORTS_WF for x in running)
 
@@ -155,7 +174,16 @@ def main():
         if not failed_recently(SHORTS_WF):
             dispatch_shorts()
         return 0
-    print("quota day complete: 5 longs + 5 shorts done", flush=True)
+    # Quota day complete -> keep the chain alive until the next 08:00 UTC reset
+    # with a sleeping keeper (GitHub cron is heavily delayed on this repo and
+    # the local PC may be off). Keeper completion re-triggers this scheduler.
+    keeper_active = [x for x in runs
+                     if x.get("workflowName") == KEEPER_WF and x.get("status") != "completed"]
+    if keeper_active:
+        print("quota day complete; keeper already waiting for quota reset", flush=True)
+        return 0
+    print("quota day complete: 5 longs + 5 shorts done - starting quota-day keeper", flush=True)
+    dispatch_keeper()
     return 0
 
 
