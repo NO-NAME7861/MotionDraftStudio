@@ -195,7 +195,7 @@ def piper_fallback(args):
     # pace to clear the 210-min gate: ryan-medium base ~0.275 s/word;
     # LS 2.0 -> ~0.46 s/word -> 29k words ~ 222 min (matches Prabhat -5% pacing)
     syn_cfg = SynthesisConfig(
-        length_scale=float(os.environ.get("PIPER_LENGTH_SCALE", "2.0")))
+        length_scale=float(os.environ.get("PIPER_LENGTH_SCALE", "1.6")))
 
     # ~2000-char chunks at word boundaries (same shape as gTTS chunks)
     chunks, cur, cur_len = [], [], 0

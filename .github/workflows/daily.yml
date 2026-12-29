@@ -119,9 +119,10 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_MODEL: "nvidia/nemotron-3-ultra-550b-a55b:free"  # repo var forces 429-dead gemma; ultra actually answers
-          TTS_VOICE: 'en-IN-PrabhatNeural'  # deep male narrator (was Neerja female)
-          TTS_PITCH: '-25Hz'  # chosen deep-boy voice
-          TTS_RATE: '-5%'  # Prabhat pacing: keeps 29k words >= 210 min gate
+          TTS_VOICE: 'en-IN-PrabhatNeural'  # male narrator (was Neerja female)
+          TTS_PITCH: '+0Hz'  # natural male voice (was -25Hz: user said too deep)
+          TTS_RATE: '+10%'  # was -5% (too slow); 0.37 s/word -> 34.5k words = 213+ min
+          # keep 210-min gate at +10% rate: 34500 words x 0.371 s/word = ~213 min (was 29000 at -5%)
           PRIVACY_STATUS: ${{ inputs.privacy || vars.PRIVACY_STATUS || 'public' }}
           EPISODES_CSV: ${{ inputs.episodes_csv || vars.EPISODES_CSV || 'episodes_100.csv' }}
           STYLE: ${{ inputs.style || vars.STYLE || 'japanese' }}
@@ -133,7 +134,7 @@ jobs:
           UPLOAD: "1"
           # 3.5-4 hour format: ~29k words at ~0.435 s/word = ~210+ min;
           # Gemini chunks stop as soon as 31.5k words are reached.
-          MIN_WORDS: "29000"
+          MIN_WORDS: "35000"
           MIN_DURATION_MIN: "210"
           EP_IMAGES: ${{ vars.EP_IMAGES || '40' }}
           BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}

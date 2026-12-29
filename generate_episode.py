@@ -40,8 +40,8 @@ FALLBACK_MODELS    = [m for m in [
     "nvidia/nemotron-3.5-super-vl:free",
 ] ]
 VOICE              = os.environ.get("TTS_VOICE", "en-IN-PrabhatNeural")  # deep male narrator (was Neerja female)
-TTS_PITCH          = os.environ.get("TTS_PITCH", "-25Hz")  # deepens Prabhat into the chosen boyish-deep voice
-TTS_RATE           = os.environ.get("TTS_RATE", "-5%")  # valid edge-tts rate format; Prabhat reads ~1.5% faster than Neerja, -5% keeps 29k words >= 210 min
+TTS_PITCH          = os.environ.get("TTS_PITCH", "+0Hz")  # natural male voice (was -25Hz: too deep)
+TTS_RATE           = os.environ.get("TTS_RATE", "+10%")  # was -5% (too slow); 0.371 s/word -> 34500 words ~= 213 min
 PRIVACY_STATUS     = os.environ.get("PRIVACY_STATUS", "private")  # safe default; set public when confident
 UPLOAD             = os.environ.get("UPLOAD", "1") == "1"
 DRY_RUN            = os.environ.get("DRY_RUN", "0") == "1"
