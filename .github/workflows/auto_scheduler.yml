@@ -1,14 +1,23 @@
 name: MotionDraft Auto Scheduler
 
 # Cloud-side dispatcher for MotionDraft Studio (replaces the local PC
-# scheduler.ps1 for this repo): every 10 minutes it reads state and queues
-# the next upload run in the repo-wide `youtube-upload-queue` concurrency
-# group, so the daily 5 longs + 5 Shorts happen even when the PC is off.
+# scheduler.ps1 for this repo): reads state and queues the next upload run in
+# the repo-wide `youtube-upload-queue` concurrency group, so the daily
+# 5 longs + 5 Shorts happen even when the PC is off.
+#
+# Triggers:
+#   * workflow_run: every start/completion of an upload run immediately runs
+#     the dispatcher -> reliable chaining (1 running + 1 pending) without
+#     depending on cron (GitHub's scheduled crons can be delayed hours).
+#   * schedule: 10-minute safety-net ticks (also starts a new quota day).
 # Decision logic lives in .github/scripts/auto_dispatch.py
 
 on:
   schedule:
     - cron: '*/10 * * * *'
+  workflow_run:
+    workflows: ["Daily Episode Upload", "Shorts Upload (Daily)"]
+    types: [completed, in_progress]
   workflow_dispatch:
 
 permissions:
