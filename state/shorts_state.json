@@ -85,6 +85,7 @@
     "GEN17986177672",
     "GEN17986177673",
     "GEN17986177674",
+    "GEN17986203640",
     "GS01",
     "GS02",
     "GS03",
@@ -99,10 +100,10 @@
     "GS12",
     "GS13"
   ],
-  "next": 98,
+  "next": 99,
   "daily": {
     "date": "2026-12-30",
-    "count": 4
+    "count": 5
   },
   "library": [
     {
@@ -529,6 +530,31 @@
       "id": "GEN17986177674",
       "title": "Behrupiya Faqir Aur Sona #Shorts",
       "text": "Gao ke sab se kanjoos aadmi ne ek din sadak par baithe andhe faqir ko ek phuti kaudi bhi nahi di aur ulta usey bhaga diya. Fakir ne jate hue kaha, 'Jao aaj ke baad tumhara sab kuch mitti ban jayega.' Agli subah jab kanjoos ne apni tijori kholi, toh wahan sone ke sikkon ki jagah sirf koyla aur mitti bhari thi. Woh cheekhta hua bahar bhaga aur dekha ke wohi faqir muskurate hue hawa mein gayab ho raha tha. Kismat kab palat jaye, koi nahi jaanta!"
+    },
+    {
+      "id": "GEN17986203640",
+      "title": "Company Ke Kaghaz Aur Maa #Shorts",
+      "text": "Aaj ek ameer bete ne apni boodhi maa ko ghar se nikal diya, kaha ke tumhari jagah old-home mein hai. Maa ne khamoshi se ek purana lifafa usay thama diya aur chali gayi. Bete ne khola toh uski aankhein phatt gayeen. Wo us company ke malkiyati kaghazat thay jahan beta manager tha. Maa ne marte dam tak yeh raaz chhupaya tha ke wo shehar ki sab se bari business tycoon hai. Aaj bete ke paas mahal toh tha, par naukri aur maa dono kho diye."
+    },
+    {
+      "id": "GEN17986203641",
+      "title": "Waiter Ka Gold Card Twist #Shorts",
+      "text": "Ek mashhoor actor ne restaurant mein waiter par soup gira diya aur sab ke samne usay neech keh kar zaleel kiya. Waiter ne muskura kar apni pocket se ek gold card nikala aur us actor ki puri film production company khareedne ke orders diye. Asal mein wo waiter us mulk ka sab se bara billionaire tha jo logon ki asliyat janne ke liye bhes badal kar kaam karta tha. Actor ke hosh urh gaye jab usay pata chala ke uska career ab us neech waiter ke hathon mein hai."
+    },
+    {
+      "id": "GEN17986203642",
+      "title": "Behan Ka Chashma Aur Degree #Shorts",
+      "text": "Bhai hamesha apni behan ka mazaq urata tha kyunke wo hamesha kala chashma pehenti thi. Usne behan ko apni graduation ceremony mein aane se mana kar diya. Jab bhai ghar lauta toh usne behan ki diary parhi. Pata chala ke barson pehle bhai ki aankhon ka operation karne ke liye behan ne apni ek aankh donate kar di thi. Behan andhi nahi thi, usne bhai ko roshni dene ke liye apni khubsurti qurban ki thi. Bhai degree hath mein liye phat-phat rone laga par behan hamesha ke liye ja chuki thi."
+    },
+    {
+      "id": "GEN17986203643",
+      "title": "Chor Ka Batwa Aur Tasveer #Shorts",
+      "text": "Ek chor ne buzurg ka batwa cheena aur gali mein ja kar khola. Paise toh kam thay par ek purani tasveer ne uske paon tale zameen nikal di. Wo tasveer us chor ke bachpan ki thi jo bees saal pehle kho gaya tha. Batway ke peechay likha tha, 'Mere bete ka pata milne wale ko meri saari jaidad milegi.' Chor bhagta hua wapas us buzurg ke paas gaya, par tab tak der ho chuki thi. Buzurg sadme se dam tor chuke thay. Chor ke hath mein daulat toh aayi, par baap hamesha ke liye chala gaya."
+    },
+    {
+      "id": "GEN17986203644",
+      "title": "Ghadi Saaz Ka Dharkta Dil #Shorts",
+      "text": "Ek larka rozana apni tooti hui ghari theek karwane ek boodhay ghadi-saaz ke paas jata. Ek din ghadi-saaz ne kaha, 'Beta, waqt kabhi nahi rukta, bas insaan ruk jata hai.' Agle din dukan band thi. Larke ko pata chala ke wo boodha aadmi rozana ghari theek karne ke bahane larke ki nabz check karta tha kyunke larke ko dil ka sangeen masla tha. Ghadi-saaz ne marne se pehle apna dil us larke ko donate kar diya tha. Aaj ghari chal rahi thi, aur larke ke seene mein us masiha ka dil dharak raha tha."
     }
   ]
 }
