@@ -1,62 +1,71 @@
 #!/usr/bin/env python3
 """auto_dispatch.py - cloud-side dispatcher for MotionDraft Studio daily uploads.
 
-Runs from .github/workflows/auto_scheduler.yml. Upload workflows and the
-Quota Day Keeper trigger it explicitly with workflow_dispatch (GITHUB_TOKEN)
+Runs from .github/workflows/auto_scheduler.yml. Upload/pregen workflows and
+the Quota Day Keeper trigger it explicitly with workflow_dispatch (GITHUB_TOKEN)
 and GitHub also sends workflow_run events, so the chain never depends on the
 local PC or on GitHub's (heavily delayed) cron.
 
-Goal every quota day ((UTC-8h).date(), resets 08:00 UTC):
-  5 long videos (Daily Episode Upload) + 5 Shorts (Shorts Upload (Daily)).
+Goal every quota day D ((UTC-8h).date(), resets 08:00 UTC = 13:00 PKT):
+  5 long videos + 5 Shorts, ALL pre-generated before and uploaded together at
+  10:00 PKT (05:00 UTC) on day D+1 - still inside quota day D, 3h before the
+  next reset.
 
-Two independent lanes:
-  * Longs  - concurrency group `youtube-upload-queue` (one long at a time;
-             shared 10,000-unit Google project, 5 x 1700 units = 8500).
-  * Shorts - concurrency group `youtube-shorts-queue` + dedicated Google
-             project/token (`SHORTS_TOKEN_JSON`, its own 10,000 units), so
-             Shorts upload in parallel with the long renders (5 x 1650).
-Every scheduler tick evaluates both lanes:
-  * if a lane still needs work, is idle (no running/pending run) and not in
-    cooldown -> dispatch it immediately
-  * if the lane is busy with a pending/queued run -> leave it alone
-  * if a lane is in cooldown (its last run failed within 15 min, or any run
-    completed within the last 3 min) -> start a napping Quota Day Keeper
-    that re-triggers this scheduler when the cooldown expires
-  * when the quota day is complete -> keep a Keeper sleeping until the next
-    08:00 UTC reset, hopping in <=5.5h chunks, so the next day starts itself
-State is reconciled against quota_ledger.json (bucket main = longs,
-bucket shorts = shorts) so a lost state push can never upload >5/day.
+  * Pregen lanes (no YouTube quota, render during the day):
+      - Pregen Long    (md-pregen-long, one at a time, `pregen-<D>` release)
+      - Pregen Shorts  (md-pregen-shorts, one batch run, `pregen-<D>` release)
+  * Upload lane (10:00 PKT on day D+1):
+      - Upload Pregen Batch (`youtube-upload-queue`): downloads the release
+        assets and uploads 5 longs (main Google project, 5 x 1700 = 8500
+        units) + 5 shorts (dedicated shorts project, 5 x 1650 = 8250 units).
+  * When the current quota day's batch is already complete, the scheduler
+    immediately starts pre-generating the NEXT quota day's batch.
+  * When the batch is ready but 10:00 PKT has not arrived yet, a napping
+    Quota Day Keeper (<=5.5h hops) wakes the scheduler at the upload time.
+  * Transition day 2026-12-31 still uses the old live-upload chain until its
+    5/5 longs + 5/5 shorts are done; then pregen for 2027-01-01 starts.
 
 Set DRY_RUN=1 to print the decision without dispatching.
 """
 import json
 import os
+import re
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time as dtime, timedelta, timezone
 
 REPO = os.environ.get("REPO") or os.environ.get("GITHUB_REPOSITORY", "")
 DRY = os.environ.get("DRY_RUN", "0") == "1"
+
 LONG_WF = "Daily Episode Upload"
 SHORTS_WF = "Shorts Upload (Daily)"
+PREGEN_LONG_WF = "Pregen Long"
+PREGEN_SHORTS_WF = "Pregen Shorts"
+UPLOAD_BATCH_WF = "Upload Pregen Batch"
+KEEPER_WF = "Quota Day Keeper"
+
 LONG_GROUP = "youtube-upload-queue"
 SHORTS_GROUP = "youtube-shorts-queue"
 # every workflow that uses concurrency group `youtube-upload-queue`
 QUEUE_WFS = {
-    LONG_WF, "Betrayal Chronicles (Daily)", "Explainer Series (Daily)",
+    LONG_WF, UPLOAD_BATCH_WF, "Betrayal Chronicles (Daily)", "Explainer Series (Daily)",
     "God-Level System Explainer Series (Daily)", "GEN-Z Anime Series (Daily)",
     "Pills Explainer Series (Daily)", "Solo Explainer Series (Daily)",
     "Transmigration Betrayal Series (Daily)",
 }
+
 LONG_LIMIT = 5
 SHORTS_LIMIT = 5
+PREGEN_TOTAL = 5
 FAIL_COOLDOWN_MIN = 15
 SELF_COOLDOWN_MIN = 3
-KEEPER_WF = "Quota Day Keeper"
 LONG_UNITS = 1700          # videos.insert + thumbnail.set + playlistItems.insert
+SHORT_UNITS = 1650         # videos.insert + thumbnail.set
 DAILY_UNITS = 10000
 SAFETY_UNITS = 100
 DISPATCHED = "dispatched"
+LEGACY_LAST_DAY = "2026-12-31"   # last day of the old upload-as-you-render scheme
+UPLOAD_HOUR_UTC = 5              # 05:00 UTC = 10:00 PKT
 
 
 def next_quota_reset(now):
@@ -65,6 +74,10 @@ def next_quota_reset(now):
     if reset <= now:
         reset += timedelta(days=1)
     return reset
+
+
+def next_day(d):
+    return (date.fromisoformat(d) + timedelta(days=1)).isoformat()
 
 
 def gh(*args):
@@ -86,6 +99,25 @@ def parse_dt(s):
         return None
 
 
+def release_assets(tag):
+    """Asset names on the pregen release ([] when the release does not exist)."""
+    cmd = ["release", "view", tag, "--json", "assets"]
+    if REPO:
+        cmd += ["--repo", REPO]
+    r = gh(*cmd)
+    if r.returncode != 0:
+        return []
+    try:
+        return [a.get("name", "") for a in (json.loads(r.stdout or "{}").get("assets") or [])]
+    except Exception:
+        return []
+
+
+def count_slots(assets, prefix):
+    pat = re.compile(rf"^{re.escape(prefix)}_(\d+)\.json$")
+    return len({m.group(1) for m in (pat.match(n or "") for n in assets) if m})
+
+
 def main():
     now = datetime.now(timezone.utc)
     today = (now - timedelta(hours=8)).date().isoformat()  # quota day, resets 08:00 UTC
@@ -99,18 +131,24 @@ def main():
     main_bucket = buckets.get("main") or {}
     shorts_bucket = buckets.get("shorts") or {}
     main_units = int(main_bucket.get("units") or 0)
+    shorts_units = int(shorts_bucket.get("units") or 0)
     # Reconcile state with the quota ledger so a lost state push can never
     # make us upload (or queue) more than 5 longs / 5 shorts or spin on a
     # gate that keeps saying no.
     longs_done = max(longs_state, int(main_bucket.get("uploads") or 0))
     shorts_done = max(shorts_state, int(shorts_bucket.get("uploads") or 0))
-    longs_capacity_ok = main_units + LONG_UNITS + SAFETY_UNITS <= DAILY_UNITS
+    pregen = load("state/pregen.json", {})
+    if not isinstance(pregen, dict):
+        pregen = {}
+    pregen_today_done = (pregen.get("target_day") == today
+                         and int(pregen.get("uploaded_longs") or 0) >= PREGEN_TOTAL
+                         and int(pregen.get("uploaded_shorts") or 0) >= PREGEN_TOTAL)
     print(f"[{now:%Y-%m-%d %H:%M}Z] quota_day={today} longs={longs_done}/{LONG_LIMIT} "
           f"(state={longs_state}, main_units={main_units}) "
-          f"shorts={shorts_done}/{SHORTS_LIMIT} (state={shorts_state}) "
-          f"ledger_date={ledger.get('date')} buckets={json.dumps(buckets)}", flush=True)
+          f"shorts={shorts_done}/{SHORTS_LIMIT} (state={shorts_state}, short_units={shorts_units}) "
+          f"ledger_date={ledger.get('date')} pregen={json.dumps(pregen)}", flush=True)
 
-    r = gh("run", "list", "--repo", REPO, "--limit", "60", "--json",
+    r = gh("run", "list", "--repo", REPO, "--limit", "100", "--json",
            "workflowName,status,conclusion,createdAt,updatedAt")
     if r.returncode != 0:
         print("gh run list failed:", r.stderr.strip()[:300], flush=True)
@@ -127,20 +165,6 @@ def main():
         running = any(x.get("status") == "in_progress" for x in active)
         pending = any(x.get("status") != "in_progress" for x in active)
         return running, pending
-
-    long_running, long_pending = lane_status(LONG_WF)
-    shorts_running, shorts_pending = lane_status(SHORTS_WF)
-    other_active = [x for x in runs
-                    if x.get("workflowName") in (QUEUE_WFS - {LONG_WF})
-                    and x.get("status") != "completed"]
-    keeper_active = any(x.get("workflowName") == KEEPER_WF and x.get("status") != "completed"
-                        for x in runs)
-    print("lanes:", {
-        "long": "running" if long_running else "pending" if long_pending else "idle",
-        "shorts": "running" if shorts_running else "pending" if shorts_pending else "idle",
-        "other": [x.get("workflowName") for x in other_active],
-        "keeper": "active" if keeper_active else "idle",
-    }, flush=True)
 
     def blocked_until(wf):
         """Return the time a workflow's cooldown ends, or None if it may run."""
@@ -159,19 +183,9 @@ def main():
                 return None
         return None
 
-    def dispatch_long():
-        cmd = ["workflow", "run", "daily.yml", "--repo", REPO, "--ref", "main",
-               "-f", "privacy=public"]
-        print("DISPATCH long:", " ".join(cmd), flush=True)
-        if not DRY:
-            res = gh(*cmd)
-            print("  ->", (res.stdout or res.stderr).strip()[:200] or f"exit {res.returncode}",
-                  flush=True)
-
-    def dispatch_shorts():
-        cmd = ["workflow", "run", "shorts_daily.yml", "--repo", REPO, "--ref", "main",
-               "-f", "count=5", "-f", "long_daily_limit=5"]
-        print("DISPATCH shorts:", " ".join(cmd), flush=True)
+    def dispatch(workflow_file, args, label):
+        cmd = ["workflow", "run", workflow_file, "--repo", REPO, "--ref", "main", *args]
+        print(f"DISPATCH {label}:", " ".join(cmd), flush=True)
         if not DRY:
             res = gh(*cmd)
             print("  ->", (res.stdout or res.stderr).strip()[:200] or f"exit {res.returncode}",
@@ -187,19 +201,15 @@ def main():
             print("  ->", (res.stdout or res.stderr).strip()[:200] or f"exit {res.returncode}",
                   flush=True)
 
-    def try_dispatch_long():
-        until = blocked_until(LONG_WF)
+    def try_dispatch_lane(wf, workflow_file, args):
+        until = blocked_until(wf)
         if until:
             return until
-        dispatch_long()
+        dispatch(workflow_file, args, wf)
         return DISPATCHED
 
-    def try_dispatch_shorts():
-        until = blocked_until(SHORTS_WF)
-        if until:
-            return until
-        dispatch_shorts()
-        return DISPATCHED
+    keeper_active = any(x.get("workflowName") == KEEPER_WF and x.get("status") != "completed"
+                        for x in runs)
 
     def nap(until, why):
         if keeper_active:
@@ -209,54 +219,161 @@ def main():
         dispatch_keeper(until, why)
         return 0
 
+    # =====================================================================
+    # 1) Transition day 2026-12-31: old live upload chain until 5+5 complete
+    # =====================================================================
+    legacy_complete = (longs_done >= LONG_LIMIT and shorts_done >= SHORTS_LIMIT)
+    if today == LEGACY_LAST_DAY and not legacy_complete:
+        long_running, long_pending = lane_status(LONG_WF)
+        shorts_running, shorts_pending = lane_status(SHORTS_WF)
+        other_active = [x for x in runs
+                        if x.get("workflowName") in (QUEUE_WFS - {LONG_WF})
+                        and x.get("status") != "completed"]
+        print("legacy-day lanes:", {
+            "long": "running" if long_running else "pending" if long_pending else "idle",
+            "shorts": "running" if shorts_running else "pending" if shorts_pending else "idle",
+            "other": [x.get("workflowName") for x in other_active],
+            "keeper": "active" if keeper_active else "idle",
+        }, flush=True)
+        longs_capacity_ok = main_units + LONG_UNITS + SAFETY_UNITS <= DAILY_UNITS
+
+        dispatched = False
+        retry_at = None
+
+        def note(res):
+            nonlocal dispatched, retry_at
+            if res == DISPATCHED:
+                dispatched = True
+            else:
+                retry_at = res if retry_at is None else min(retry_at, res)
+
+        if shorts_done < SHORTS_LIMIT:
+            if not (shorts_running or shorts_pending):
+                note(try_dispatch_lane(SHORTS_WF, "shorts_daily.yml",
+                                       ["-f", "count=5", "-f", "long_daily_limit=5"]))
+        if longs_done < LONG_LIMIT and longs_capacity_ok:
+            if not (long_running or long_pending):
+                if other_active:
+                    print("long queue busy with another workflow; waiting", flush=True)
+                else:
+                    note(try_dispatch_lane(LONG_WF, "daily.yml", ["-f", "privacy=public"]))
+        elif longs_done < LONG_LIMIT:
+            print("no more longs today: main project quota exhausted", flush=True)
+
+        if dispatched:
+            if retry_at:
+                nap(retry_at, "cooldown waiting lane")
+            return 0
+
+        lanes_need_work = (shorts_done < SHORTS_LIMIT
+                           or (longs_done < LONG_LIMIT and longs_capacity_ok))
+        if lanes_need_work:
+            if retry_at:
+                return nap(retry_at, "cooldown waiting lane")
+            print("active upload run(s) already cover the remaining lanes; nothing to queue",
+                  flush=True)
+            return 0
+        if not legacy_complete:
+            # e.g. longs could not all fit today -> wait for the next reset
+            return nap(next_quota_reset(now), "legacy day exhausted; waiting reset")
+        # 5/5 + 5/5 done -> fall through and start pregen for tomorrow
+
+    # =====================================================================
+    # 2) Pre-generate during the day, upload everything at 10:00 PKT
+    # =====================================================================
+    today_uploads_complete = legacy_complete or pregen_today_done
+    if today_uploads_complete:
+        target = next_day(today)
+        base_l = base_s = 0
+    else:
+        target = today
+        if pregen.get("target_day") == target:
+            base_l = int(pregen.get("uploaded_longs") or 0)
+            base_s = int(pregen.get("uploaded_shorts") or 0)
+        else:
+            base_l = base_s = 0
+
+    tag = f"pregen-{target}"
+    assets = release_assets(tag)
+    pregen_longs = min(PREGEN_TOTAL, base_l + count_slots(assets, "long"))
+    pregen_shorts = min(PREGEN_TOTAL, base_s + count_slots(assets, "short"))
+    print(f"scheme: target={target} pregen_longs={pregen_longs}/{PREGEN_TOTAL} "
+          f"pregen_shorts={pregen_shorts}/{PREGEN_TOTAL} (base {base_l}/{base_s})", flush=True)
+
+    l_running, l_pending = lane_status(PREGEN_LONG_WF)
+    s_running, s_pending = lane_status(PREGEN_SHORTS_WF)
+    u_running, u_pending = lane_status(UPLOAD_BATCH_WF)
+    other_active = [x for x in runs
+                    if x.get("workflowName") in (QUEUE_WFS - {UPLOAD_BATCH_WF})
+                    and x.get("status") != "completed"]
+
     dispatched = False
     retry_at = None
 
-    def note(res):
+    def note2(res):
         nonlocal dispatched, retry_at
         if res == DISPATCHED:
             dispatched = True
         else:
             retry_at = res if retry_at is None else min(retry_at, res)
 
-    # Shorts lane: dedicated Google project + own concurrency group, runs in
-    # parallel with the long renders.
-    if shorts_done < SHORTS_LIMIT:
-        if not (shorts_running or shorts_pending):
-            note(try_dispatch_shorts())
+    if pregen_longs < PREGEN_TOTAL:
+        if not (l_running or l_pending):
+            note2(try_dispatch_lane(PREGEN_LONG_WF, "pregen_long.yml",
+                                    ["-f", f"target_day={target}"]))
+    if pregen_shorts < PREGEN_TOTAL:
+        if not (s_running or s_pending):
+            note2(try_dispatch_lane(PREGEN_SHORTS_WF, "pregen_shorts.yml",
+                                    ["-f", f"target_day={target}"]))
 
-    # Longs lane: one long at a time in `youtube-upload-queue`.
-    if longs_done < LONG_LIMIT and longs_capacity_ok:
-        if not (long_running or long_pending):
-            if other_active:
-                print("long queue busy with another workflow; waiting", flush=True)
-            else:
-                note(try_dispatch_long())
-    elif longs_done < LONG_LIMIT:
-        print("no more longs today: main project quota exhausted", flush=True)
-
-    if dispatched:
+    pregen_ready = (pregen_longs >= PREGEN_TOTAL and pregen_shorts >= PREGEN_TOTAL)
+    if not pregen_ready:
+        if dispatched:
+            if retry_at:
+                return nap(retry_at, "cooldown waiting pregen lane")
+            return 0
         if retry_at:
-            nap(retry_at, "cooldown waiting lane")
+            return nap(retry_at, "pregen lane cooldown")
+        if l_running or l_pending or s_running or s_pending:
+            print("pregen lane(s) active; they notify the scheduler on completion", flush=True)
+            return 0
+        print("pregen incomplete but nothing dispatched; re-checking next tick", flush=True)
         return 0
 
-    lanes_need_work = (shorts_done < SHORTS_LIMIT
-                       or (longs_done < LONG_LIMIT and longs_capacity_ok))
-    if lanes_need_work:
-        if retry_at:
-            return nap(retry_at, "cooldown waiting lane")
-        print("active upload run(s) already cover the remaining lanes; nothing to queue",
-              flush=True)
+    # ---- batch is ready: upload at 10:00 PKT (05:00 UTC) the day after D starts ----
+    tdate = date.fromisoformat(target)
+    due = datetime.combine(tdate + timedelta(days=1),
+                           dtime(UPLOAD_HOUR_UTC, 0), tzinfo=timezone.utc)
+    if now < due:
+        print(f"batch {target} ready; upload due at {due:%Y-%m-%d %H:%M}Z (10:00 PKT)", flush=True)
+        return nap(due, "10:00 PKT upload time")
+
+    if today != target:
+        print(f"batch {target} ready but its quota-day window closed (today={today})", flush=True)
+        return nap(next_quota_reset(now), "missed upload window")
+
+    if u_running or u_pending:
+        print("upload batch already active; waiting for it to finish", flush=True)
         return 0
 
-    # Quota day complete -> keep the chain alive until the next 08:00 UTC reset
-    # with a sleeping keeper (GitHub cron is heavily delayed on this repo and
-    # the local PC may be off). Keeper completion re-triggers this scheduler.
-    if keeper_active:
-        print("quota day complete; keeper already waiting for quota reset", flush=True)
+    until = blocked_until(UPLOAD_BATCH_WF)
+    if until:
+        return nap(until, "upload batch cooldown")
+
+    if other_active:
+        print("youtube-upload-queue busy with another workflow; waiting", flush=True)
         return 0
-    print("quota day complete - starting quota-day keeper until next reset", flush=True)
-    dispatch_keeper(next_quota_reset(now), "quota reset")
+
+    rem_l = max(0, PREGEN_TOTAL - base_l)
+    rem_s = max(0, PREGEN_TOTAL - base_s)
+    cap_main = main_units + rem_l * LONG_UNITS + SAFETY_UNITS <= DAILY_UNITS
+    cap_shorts = shorts_units + rem_s * SHORT_UNITS + SAFETY_UNITS <= DAILY_UNITS
+    if not (cap_main and cap_shorts):
+        print(f"quota capacity insufficient (main {main_units}, shorts {shorts_units}) "
+              "- waiting for next reset", flush=True)
+        return nap(next_quota_reset(now), "quota capacity exhausted")
+
+    dispatch("upload_batch.yml", ["-f", f"target_day={target}"], "upload batch")
     return 0
 
 

@@ -44,6 +44,7 @@ TTS_PITCH          = os.environ.get("TTS_PITCH", "+0Hz")  # natural male voice (
 TTS_RATE           = os.environ.get("TTS_RATE", "+10%")  # was -5% (too slow); 0.371 s/word -> 34500 words ~= 213 min
 PRIVACY_STATUS     = os.environ.get("PRIVACY_STATUS", "private")  # safe default; set public when confident
 UPLOAD             = os.environ.get("UPLOAD", "1") == "1"
+PREGEN             = os.environ.get("PREGEN", "0") == "1"   # render only, hold for scheduled 10:00 PKT upload
 DRY_RUN            = os.environ.get("DRY_RUN", "0") == "1"
 EPISODE_OVERRIDE   = os.environ.get("EPISODE_INDEX", "").strip()  # force a specific episode id
 EPISODE_TOPIC      = os.environ.get("EPISODE_TOPIC", "").strip()   # TREND-BASED: one-off trending topic override (no csv edit)
@@ -874,6 +875,22 @@ def main():
         raise
     except Exception as e:
         log(f"QA gate skipped: {str(e)[:100]}")
+
+    if PREGEN:
+        # Pre-generation mode: render only. The workflow publishes the mp4,
+        # thumbnail and metadata to a temporary GitHub release; the scheduled
+        # Upload Pregen Batch workflow uploads everything at 10:00 PKT.
+        (WORK / "pregen.json").write_text(json.dumps({
+            "kind": "long",
+            "episode_id": row["id"],
+            "row": row,
+            "ep": ep,
+            "track": (row.get("track") or STYLE or "japanese").strip().lower(),
+            "video": out_mp4.name,
+            "thumb": Path(upload_thumb).name,
+        }, indent=2, ensure_ascii=False), encoding="utf-8")
+        log(f"[pregen] render ready - holding for scheduled upload: {out_mp4.name}")
+        return
 
     if REVIEW:
         PENDING_DIR.mkdir(parents=True, exist_ok=True)

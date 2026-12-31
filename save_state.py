@@ -144,6 +144,23 @@ def merge_episodes(a, b):
     return out
 
 
+def merge_pregen(a, b):
+    if not isinstance(a, dict):
+        return b
+    if not isinstance(b, dict):
+        return a
+    da, db = str(a.get("target_day") or ""), str(b.get("target_day") or "")
+    if da != db:
+        return a if da > db else b
+    out = dict(a)
+    out.update(b)
+    out["target_day"] = da
+    for key in ("uploaded_longs", "uploaded_shorts"):
+        out[key] = max(int(a.get(key) or 0), int(b.get(key) or 0))
+    out["updated"] = max(str(a.get("updated") or ""), str(b.get("updated") or ""))
+    return out
+
+
 def merge_milestones(a, b):
     if not isinstance(a, dict):
         return b
@@ -160,6 +177,7 @@ RULES = {
     "shorts_daily.json": merge_daily,
     "shorts_state.json": merge_shorts_state,
     "shorts.json": merge_universe_shorts,
+    "pregen.json": merge_pregen,
     "milestones.json": merge_milestones,
 }
 

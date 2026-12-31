@@ -1,0 +1,83 @@
+name: Upload Pregen Batch
+
+# Uploads the pre-generated batch for one quota day: 5 longs (main Google
+# project, bucket main) + 5 shorts (dedicated shorts project, bucket shorts).
+# Dispatched by the MotionDraft Auto Scheduler at 10:00 PKT (05:00 UTC) -
+# inside the target quota day, 3h before the 08:00 UTC reset. Then deletes the
+# temporary pregen release to free storage.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_day:
+        description: "Quota day (YYYY-MM-DD) to upload (release pregen-<target_day>)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  # Same group as long uploads so two upload workflows never run together.
+  group: youtube-upload-queue
+  cancel-in-progress: false
+
+jobs:
+  upload-batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync latest state
+        run: |
+          git fetch origin main
+          git reset --hard FETCH_HEAD
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system deps
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation fontconfig
+          sudo fc-cache -f
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: Decode YouTube tokens
+        run: |
+          echo "${{ secrets.YOUTUBE_TOKEN_JSON }}" | base64 -d > token_main.json
+          test -s token_main.json && echo "main token OK"
+          if [ -n "${{ secrets.SHORTS_TOKEN_JSON }}" ]; then
+            echo "${{ secrets.SHORTS_TOKEN_JSON }}" | base64 -d > token_shorts.json
+            test -s token_shorts.json && echo "shorts token OK"
+          else
+            echo "WARNING: SHORTS_TOKEN_JSON secret is empty - shorts upload will fail"
+          fi
+
+      - name: Upload pregenerated batch to YouTube
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_DAY: ${{ inputs.target_day }}
+          PRIVACY_STATUS: public
+        run: python pregen_store.py upload --target-day "$TARGET_DAY"
+
+  # Explicit chain trigger (GITHUB_TOKEN-dispatched runs may not emit workflow_run)
+  notify-scheduler:
+    needs: upload-batch
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Trigger MotionDraft Auto Scheduler
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run auto_scheduler.yml --repo "$REPO" --ref main

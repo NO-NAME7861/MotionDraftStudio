@@ -1,0 +1,155 @@
+name: Pregen Long
+
+# Renders ONE long video (same pipeline as Daily Episode Upload) WITHOUT
+# uploading. The finished mp4 + thumbnail + metadata are parked on the
+# temporary GitHub release `pregen-<target_day>`. The Upload Pregen Batch
+# workflow uploads all 5 longs + 5 shorts together at 10:00 PKT (05:00 UTC).
+# Dispatched by the MotionDraft Auto Scheduler.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_day:
+        description: "Quota day (YYYY-MM-DD) this pre-generated batch belongs to"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: md-pregen-long
+  cancel-in-progress: false
+
+jobs:
+  pregen-long:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync latest state
+        run: |
+          git fetch origin main
+          git reset --hard FETCH_HEAD
+
+      - name: Check remaining pregen long slots
+        id: slots
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_DAY: ${{ inputs.target_day }}
+        run: python3 pregen_store.py check-long --target-day "$TARGET_DAY"
+
+      - uses: actions/setup-python@v5
+        if: steps.slots.outputs.need == 'true'
+        with:
+          python-version: "3.11"
+
+      - name: Install system deps
+        if: steps.slots.outputs.need == 'true'
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation fonts-indic fontconfig
+          sudo fc-cache -f
+
+      - name: Install Python deps
+        if: steps.slots.outputs.need == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Pick trending topic (AI trend selector)
+        id: trend
+        if: steps.slots.outputs.need == 'true'
+        continue-on-error: true
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_MODEL: ${{ vars.TREND_MODELS || 'nvidia/nemotron-3-ultra-550b-a55b:free,google/gemma-4-31b-it:free,google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-lightning:free,baidu/ernie-5.5-flash-preview:free,openrouter/free' }}
+          NICHET: "Japanese 2D anime / Chinese animation recap"
+        run: |
+          TOPIC_DATA=$(python pick_topic.py)
+          TOPIC=$(echo "$TOPIC_DATA" | python -c "import sys, json; d=json.load(sys.stdin); print((d.get('topic') or '').strip())")
+          MORAL=$(echo "$TOPIC_DATA" | python -c "import sys, json; d=json.load(sys.stdin); print((d.get('moral') or '').strip())")
+          echo "topic=$TOPIC" >> "$GITHUB_OUTPUT"
+          echo "moral=$MORAL" >> "$GITHUB_OUTPUT"
+          echo "Trending topic picked: $TOPIC"
+
+      - name: Generate episode (pregen, no upload)
+        if: steps.slots.outputs.need == 'true'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_MODEL: "nvidia/nemotron-3-ultra-550b-a55b:free"
+          TTS_VOICE: 'en-IN-PrabhatNeural'
+          TTS_PITCH: '+0Hz'
+          TTS_RATE: '+10%'
+          TTS_SKIP_EDGE: ${{ vars.TTS_SKIP_EDGE || '1' }}
+          PRIVACY_STATUS: public
+          EPISODES_CSV: ${{ vars.EPISODES_CSV || 'episodes_100.csv' }}
+          STYLE: ${{ vars.STYLE || 'japanese' }}
+          EPISODE_INDEX: ''
+          EPISODE_TOPIC: ${{ steps.trend.outputs.topic }}
+          EPISODE_MORAL: ${{ steps.trend.outputs.moral }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          UPLOAD: "0"
+          PREGEN: "1"
+          MIN_WORDS: "35000"
+          MIN_DURATION_MIN: "210"
+          EP_IMAGES: ${{ vars.EP_IMAGES || '40' }}
+          BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}
+          BRAND_TEXT: ${{ vars.BRAND_TEXT || '' }}
+          REVIEW: "0"
+        run: |
+          for attempt in 1 2 3; do
+            if python generate_episode.py; then
+              exit 0
+            fi
+            echo "generate_episode attempt $attempt/3 failed (TTS throttle?) - resuming in 15 min"
+            sleep 900
+          done
+          exit 1
+
+      - name: Upload work artifacts for debugging
+        if: always() && steps.slots.outputs.need == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pregen-long-work
+          path: |
+            work/episode.json
+            work/pregen.json
+            work/narration.txt
+            work/narration.srt
+            work/qa_*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Publish to pregen release
+        if: steps.slots.outputs.need == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_DAY: ${{ inputs.target_day }}
+        run: python pregen_store.py store-long --target-day "$TARGET_DAY"
+
+      - name: Save state
+        if: always() && steps.slots.outputs.need == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          python save_state.py --push state/topic_history.json state/episodes.json
+
+  # Explicit chain trigger (GITHUB_TOKEN-dispatched runs may not emit workflow_run)
+  notify-scheduler:
+    needs: pregen-long
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Trigger MotionDraft Auto Scheduler
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run auto_scheduler.yml --repo "$REPO" --ref main

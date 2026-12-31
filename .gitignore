@@ -1,4 +1,6 @@
 token.json
+token_*.json
+pregen-tmp/
 shorts_token*
 *.b64
 client_secret*.json

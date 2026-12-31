@@ -1,0 +1,87 @@
+name: Pregen Shorts
+
+# Builds the remaining Roman Urdu Shorts for the batch WITHOUT uploading and
+# parks them on the temporary GitHub release `pregen-<target_day>`. The
+# Upload Pregen Batch workflow uploads all 5 longs + 5 shorts together at
+# 10:00 PKT (05:00 UTC). Dispatched by the MotionDraft Auto Scheduler.
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_day:
+        description: "Quota day (YYYY-MM-DD) this pre-generated batch belongs to"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: md-pregen-shorts
+  cancel-in-progress: false
+
+jobs:
+  pregen-shorts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync latest state
+        run: |
+          git fetch origin main
+          git reset --hard FETCH_HEAD
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system deps
+        timeout-minutes: 15
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core fonts-liberation fonts-indic fontconfig
+          sudo fc-cache -f
+
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+
+      - name: Build and publish pregen shorts (no upload)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_DAY: ${{ inputs.target_day }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          TTS_VOICE: "en-IN-PrabhatNeural"
+          TTS_PITCH: "+0Hz"
+          TTS_SKIP_EDGE: ${{ vars.TTS_SKIP_EDGE || '1' }}
+          SHORTS_IMAGES: ${{ vars.SHORTS_IMAGES || '10' }}
+          BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}
+          BRAND_TEXT: ${{ vars.BRAND_TEXT || '' }}
+          REVIEW: "0"
+        run: python pregen_store.py build-shorts --target-day "$TARGET_DAY"
+
+      - name: Save shorts state
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          python save_state.py --push state/shorts_state.json
+
+  # Explicit chain trigger (GITHUB_TOKEN-dispatched runs may not emit workflow_run)
+  notify-scheduler:
+    needs: pregen-shorts
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Trigger MotionDraft Auto Scheduler
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: gh workflow run auto_scheduler.yml --repo "$REPO" --ref main
