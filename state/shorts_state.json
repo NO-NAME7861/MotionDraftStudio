@@ -86,6 +86,11 @@
     "GEN17986177673",
     "GEN17986177674",
     "GEN17986203640",
+    "GEN17986203641",
+    "GEN17986203642",
+    "GEN17986203643",
+    "GEN17986203644",
+    "GEN17987040770",
     "GS01",
     "GS02",
     "GS03",
@@ -100,9 +105,9 @@
     "GS12",
     "GS13"
   ],
-  "next": 99,
+  "next": 104,
   "daily": {
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "count": 5
   },
   "library": [
@@ -555,6 +560,31 @@
       "id": "GEN17986203644",
       "title": "Ghadi Saaz Ka Dharkta Dil #Shorts",
       "text": "Ek larka rozana apni tooti hui ghari theek karwane ek boodhay ghadi-saaz ke paas jata. Ek din ghadi-saaz ne kaha, 'Beta, waqt kabhi nahi rukta, bas insaan ruk jata hai.' Agle din dukan band thi. Larke ko pata chala ke wo boodha aadmi rozana ghari theek karne ke bahane larke ki nabz check karta tha kyunke larke ko dil ka sangeen masla tha. Ghadi-saaz ne marne se pehle apna dil us larke ko donate kar diya tha. Aaj ghari chal rahi thi, aur larke ke seene mein us masiha ka dil dharak raha tha."
+    },
+    {
+      "id": "GEN17987040770",
+      "title": "Saeed Bhai Ka Gold Biscuit #Shorts",
+      "text": "Saeed ne saalon apne bhai ke liye din raat mehnat ki, par uske apne bhai ne hi jhooth bol kar use ghar se nikal diya. Saeed toot gaya, par usne himmat nahi haari. Aaj wahi bhai apna sab kuch haar kar bheek maangne Saeed ke naye daftar aaya. Saeed ne bina kuch bole wahi purana gold biscuit uske hath par rakh diya jo unke abba ki nishani thi. Bhai phoot phoot kar rone laga. Matlabi apno ki bheed mein sirf khoon hi kaam aata hai, par waqt sabka hisaab barabar kar deta hai dosto."
+    },
+    {
+      "id": "GEN17987040771",
+      "title": "Chai Wale ki Moti Dairy #Shorts",
+      "text": "Har roz wo ameer shakhs us chai wale ko zaleel karta aur kehta ke tumhari auqaat sirf ek cup chai banane ki hai. Chai wala bas muskurata aur apni purani dairy mein kuch likhta rehta. Ek din wahi ameer aadmi road par aa gaya kyunki uska sara business doob gaya tha. Jab wo madad maangne ussi chai wale ke paas gaya, toh pata chala ke wo chai wala nahi balki us company ka asli malik tha jiske shares usne saalon pehle kharid liye the. Zillat kabhi kisi ki taqdeer nahi badal sakti."
+    },
+    {
+      "id": "GEN17987040772",
+      "title": "Andhi Maa Ka Reshmi Dupatta #Shorts",
+      "text": "Beta apni nayi biwi ke kehne par apni andhi maan ko ghar se beghar karne laga. Maa ne rote hue apna purana reshmi dupatta bete ke kandhe par dala aur bina ek lafz bole ghar se nikal gayi. Raaste mein jab bete ne wo dupatta khola, toh uske andar laakhon ke heere aur ek khat gira jis par likha tha, beta ye maine teri khushiyon ke liye chupaye the. Bete ka dil phat gaya, par tab tak bohat dair ho chuki thi. Maa ki dua kabhi khali nahi jati."
+    },
+    {
+      "id": "GEN17987040773",
+      "title": "Purani Taxi Ka Driver Aslam #Shorts",
+      "text": "Aslam airport ke bahar apni khataara taxi liye khada rehta, sab uska mazak udate ke ye kabhi ameer nahi ho sakta. Ek din ek bada businessman jaldi mein uski taxi mein baitha aur kehne laga ke agar waqt par nahi pohncha toh mera contract cancel ho jayega. Aslam ne shortcut se aisi driving ki ke banda time par pohnch gaya aur khush ho kar apna poora business Aslam ke naam kar diya. Kismat kab palat jaye koi nahi janta, bas mehmat jari rakho dosto."
+    },
+    {
+      "id": "GEN17987040774",
+      "title": "Goonge Watch Repairer Ka Raaz #Shorts",
+      "text": "Market ke kone mein baithne wala goonga watch repairer chup chap sabki baatein sunta tha. Ek din wahi chor uski dukan par aaya jisne saalon pehle uski behan ka zewar chori kiya tha aur us par ilzam lagaya tha. Goonge watch repairer ne chupke se chor ki watch mein ek chota sa tracker daal diya aur police ko bula liya. Jab sach samne aaya toh sabka munh khula reh gaya. Insaaf andha ho sakta hai, par der se hi sahi, apna rasta dhoond hi leta hai."
     }
   ]
 }
