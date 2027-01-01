@@ -13,6 +13,11 @@ on:
         description: "Quota day (YYYY-MM-DD) to upload (release pregen-<target_day>)"
         required: true
         type: string
+      wait_until_utc:
+        description: "Optional ISO UTC time to wait for before uploading (e.g. 2027-01-01T08:02:00Z)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -25,9 +30,26 @@ concurrency:
 jobs:
   upload-batch:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
 
     steps:
+      - name: Optional wait until UTC time
+        if: ${{ inputs.wait_until_utc != '' }}
+        env:
+          WAIT_UNTIL_UTC: ${{ inputs.wait_until_utc }}
+        run: |
+          python3 - <<'PY'
+          import os, time
+          from datetime import datetime, timezone
+          w = os.environ.get("WAIT_UNTIL_UTC", "").strip()
+          target = datetime.fromisoformat(w.replace("Z", "+00:00")).timestamp()
+          s = target - time.time()
+          print(f"wait_until={w} -> sleeping {s/60:.1f} min", flush=True)
+          if s > 0:
+              time.sleep(s)
+          print("wait done at", datetime.now(timezone.utc).isoformat(), flush=True)
+          PY
+
       - uses: actions/checkout@v4
 
       - name: Sync latest state
