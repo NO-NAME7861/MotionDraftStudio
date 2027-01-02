@@ -97,7 +97,10 @@ jobs:
           PREGEN: "1"
           MIN_WORDS: "35000"
           MIN_DURATION_MIN: "210"
-          EP_IMAGES: ${{ vars.EP_IMAGES || '40' }}
+          # 260 images per ~4h video (was 40 = one image every ~6 min). With
+          # the free Pollinations pacing (~1 image / 46s) one long takes ~4.3h,
+          # so 5 longs still fit the 24h window before the 10:00 PKT upload.
+          EP_IMAGES: ${{ vars.EP_IMAGES || '260' }}
           BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}
           BRAND_TEXT: ${{ vars.BRAND_TEXT || '' }}
           REVIEW: "0"

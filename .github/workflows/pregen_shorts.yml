@@ -58,7 +58,9 @@ jobs:
           TTS_VOICE: "en-IN-PrabhatNeural"
           TTS_PITCH: "+0Hz"
           TTS_SKIP_EDGE: ${{ vars.TTS_SKIP_EDGE || '1' }}
-          SHORTS_IMAGES: ${{ vars.SHORTS_IMAGES || '10' }}
+          # 15 shots per ~30s short (~2s cuts; was 10). 5 shorts x 15 images at
+          # Pollinations free pacing (~46s/img) = ~1h, well inside the 150m job.
+          SHORTS_IMAGES: ${{ vars.SHORTS_IMAGES || '15' }}
           BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}
           BRAND_TEXT: ${{ vars.BRAND_TEXT || '' }}
           REVIEW: "0"

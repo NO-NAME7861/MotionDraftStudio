@@ -51,7 +51,14 @@ EPISODE_TOPIC      = os.environ.get("EPISODE_TOPIC", "").strip()   # TREND-BASED
 EPISODE_MORAL      = os.environ.get("EPISODE_MORAL", "").strip()   # moral for EPISODE_TOPIC override
 
 W, H, FPS = 1024, 576, 25
-N_IMAGES = int(os.environ.get("EP_IMAGES", "20") or "20")  # CF FLUX schnell; ~5s/img burst pacing
+# Long-form workflows set EP_IMAGES=260 (was 40). CF FLUX is tried first, then
+# the free Pollinations tier paces ~1 image / 46s, so 260 images take ~3.5h of
+# the 6h job budget and 5 longs still finish inside the 24h pregen window.
+N_IMAGES = int(os.environ.get("EP_IMAGES", "20") or "20")
+# Metadata JSON asks the LLM for a few prompts; 200+ prompts do not fit in one
+# reply, so the rest are generated in batches after the narration is written.
+META_IMAGE_PROMPTS = int(os.environ.get("META_IMAGE_PROMPTS", "16") or "16")
+IMAGE_PROMPT_BATCH = int(os.environ.get("IMAGE_PROMPT_BATCH", "40") or "40")
 # Narration length floor. The default 5,000 words is a ~45 min video; the
 # long-form job sets MIN_WORDS=29000 (~3.5-4 h at ~0.435 s/word for this voice).
 MIN_WORDS = int(os.environ.get("MIN_WORDS", "5000") or "5000")
@@ -154,7 +161,8 @@ def _call_llm_once(model, sys_prompt, user_prompt):
             return json.loads(fixed[:fixed.rfind("}") + 1], strict=False)
 
 
-def _long_metadata_prompt(row):
+def _long_metadata_prompt(row, n_prompts=None):
+    n_prompts = int(n_prompts or min(N_IMAGES, META_IMAGE_PROMPTS))
     return f"""Create YouTube metadata for one anime recap episode.
 
 Topic: {row['topic']}
@@ -172,13 +180,117 @@ Return ONLY a JSON object with these keys:
     video features AI-generated visuals and AI narration, and a subscribe CTA.
  "tags": array of max 15 tags,
  "moral": one sentence,
- "image_prompts": array of exactly {N_IMAGES} prompts. Each must be ONE SPECIFIC
+ "image_prompts": array of exactly {n_prompts} prompts. Each must be ONE SPECIFIC
     moment from the story (a concrete action, object, place or confrontation), written
     in 15-30 words naming the subject, the setting and the lighting. Never generic
     phrases like "cinematic anime scene"; never repeat the same moment twice.
  "thumbnail_prompt": one dramatic 16:9 thumbnail prompt,
  "thumbnail_text": 2-3 ALL-CAPS words for the thumbnail, max 18 chars.
 No markdown, no extra keys."""
+
+
+def _clean_image_prompts(seq):
+    """Normalised, de-duplicated list of non-trivial prompt strings."""
+    out, seen = [], set()
+    for p in (seq if isinstance(seq, (list, tuple)) else []):
+        if not isinstance(p, str):
+            continue
+        p = " ".join(p.split())
+        if len(p) < 12:
+            continue
+        k = p.lower()
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(p)
+    return out
+
+
+def _generic_image_prompts(topic, start, count):
+    """Deterministic varied fallback scenes so a long video never runs short of frames."""
+    scenes = [
+        "lone hero standing on a cliff at dawn, wind whipping a torn cloak, distant kingdom below",
+        "close-up of a furious villain with glowing eyes, dark aura crackling around his shoulders",
+        "two rivals clashing blades in a moonlit courtyard, sparks flying, blurred onlookers behind",
+        "quiet tense dialogue between two characters inside a candle-lit wooden room",
+        "flashback memory dissolving into golden light, silhouettes of the past in the mist",
+        "hero training under a waterfall at sunrise, muscles tensed, spray rising in the air",
+        "shocked crowd watching a glowing energy pillar split the stormy sky above a city",
+        "abandoned village at dusk, torn banners, embers drifting in the wind",
+        "hero kneeling in the rain holding a broken sword, lightning flashing behind him",
+        "triumphant hero standing on a marble balcony, loyal allies cheering below",
+        "mysterious masked figure waiting in a shadowy alley, single lantern glowing",
+        "massive ancient beast awakening inside a crystal cave, shards of light floating",
+        "hero and companion walking through a cherry blossom valley, petals falling slowly",
+        "extreme close-up of a hand gripping a glowing artifact, runes reflecting on a face",
+        "final duel at the edge of a shattered floating island above the clouds",
+        "soft close-up of determined eyes with a glowing sigil reflected in the pupil",
+        "lone traveler crossing a desert of black sand under two moons",
+        "rooftop chase across old tiled roofs at night, lanterns swinging in the wind",
+    ]
+    return [f"{scenes[(start + k) % len(scenes)]}, story moment {start + k + 1} "
+            f"of {topic}, dramatic cinematic lighting" for k in range(count)]
+
+
+def _fill_image_prompts(meta, row, narration=""):
+    """Top up meta['image_prompts'] to exactly N_IMAGES unique story prompts.
+
+    One metadata JSON reply cannot carry 200+ detailed scene prompts inside the
+    model output budget, so the extras are requested in small Gemini batches
+    (grounded in the finished narration) and any leftovers are filled with
+    varied anime scene templates. Never leaves the video with fewer images.
+    """
+    topic = row.get("topic", "the episode")
+    moral = row.get("moral", "")
+    prompts = _clean_image_prompts(meta.get("image_prompts"))[:N_IMAGES]
+    if len(prompts) >= N_IMAGES:
+        meta["image_prompts"] = prompts
+        return prompts
+
+    excerpt = " ".join((narration or "").split())[:3000]
+    batch = max(4, min(IMAGE_PROMPT_BATCH, N_IMAGES - len(prompts)))
+    fails = 0
+    while len(prompts) < N_IMAGES and fails < 4:
+        need = N_IMAGES - len(prompts)
+        take = min(batch, need)
+        recent = "\n".join(f"- {p}" for p in prompts[-12:]) or "- (none yet)"
+        ask = (
+            f"Generate {take} MORE unique anime image prompts for a YouTube anime recap video.\n"
+            f"Topic: {topic}\nMoral: {moral}\nTitle: {meta.get('title', topic)}\n"
+            f"Opening of the story: {excerpt}\n\n"
+            f"Already planned scenes (do NOT repeat these or reuse their ideas):\n{recent}\n\n"
+            "Each prompt must be ONE SPECIFIC visual moment (a concrete action, object, place or "
+            "confrontation), 15-25 words, naming the subject, the setting and the lighting. Mix wide "
+            "establishing shots, dramatic close-ups, fight beats, quiet dialogue moments, "
+            "flashbacks and symbolic/landscape shots. Never use generic filler like "
+            "'cinematic anime scene'. "
+            f'Return ONLY a JSON object: {{"image_prompts": ["...", ...]}} with exactly {take} strings.'
+        )
+        try:
+            data = call_gemini(
+                "You write vivid, original anime scene prompts. Reply ONLY with valid JSON.",
+                ask, temperature=0.9, max_tokens=8000, expect_json=True)
+            got = _clean_image_prompts((data or {}).get("image_prompts") if isinstance(data, dict) else [])
+            seen = {p.lower() for p in prompts}
+            fresh = [p for p in got if p.lower() not in seen]
+            if fresh:
+                prompts.extend(fresh[:need])
+                fails = 0
+                log(f"image prompts: +{min(len(fresh), need)} -> {len(prompts)}/{N_IMAGES}")
+            else:
+                fails += 1
+                batch = max(10, batch // 2)
+                log(f"image prompt batch returned no new prompts ({len(got)} raw) - retry with batch {batch}")
+        except Exception as e:
+            fails += 1
+            batch = max(10, batch // 2)
+            log(f"image prompt batch failed ({str(e)[:120]}) - retry with batch {batch}")
+    if len(prompts) < N_IMAGES:
+        left = N_IMAGES - len(prompts)
+        log(f"image prompts: filling {left} remaining with varied fallback scene templates")
+        prompts.extend(_generic_image_prompts(topic, len(prompts), left))
+    meta["image_prompts"] = prompts[:N_IMAGES]
+    return meta["image_prompts"]
 
 
 def _generate_long_form(sys_prompt, row):
@@ -190,16 +302,17 @@ def _generate_long_form(sys_prompt, row):
     """
     topic = row.get("topic", "the episode")
     moral = row.get("moral", "Every choice writes a new destiny.")
+    n_meta_prompts = min(N_IMAGES, META_IMAGE_PROMPTS)
     meta = None
     if gemini_available():
         try:
-            meta = call_gemini(sys_prompt, _long_metadata_prompt(row),
+            meta = call_gemini(sys_prompt, _long_metadata_prompt(row, n_meta_prompts),
                                temperature=0.8, max_tokens=10000)
             log("long-form metadata via Gemini")
         except Exception as e:
             log(f"Gemini metadata failed: {str(e)[:160]}")
     if not isinstance(meta, dict):
-        meta = call_pollinations(sys_prompt, _long_metadata_prompt(row),
+        meta = call_pollinations(sys_prompt, _long_metadata_prompt(row, n_meta_prompts),
                                  temperature=0.8, max_tokens=1600)
         log("long-form metadata via Pollinations")
     if not isinstance(meta, dict):
@@ -209,11 +322,10 @@ def _generate_long_form(sys_prompt, row):
     meta.setdefault("tags", ["anime recap", "story explained", "hindi story", "transmigration"])
     meta.setdefault("moral", moral)
     meta.setdefault("thumbnail_prompt", f"dramatic YouTube thumbnail for {topic}, cinematic lighting")
-    ips = meta.get("image_prompts")
-    if not isinstance(ips, list) or len(ips) < N_IMAGES:
-        meta["image_prompts"] = (list(ips or []) + [
-            f"cinematic anime scene {i + 1} for {topic}, dramatic lighting"
-            for i in range(N_IMAGES)])[:N_IMAGES]
+    # Keep the few prompts the metadata call returned; the remaining prompts up
+    # to N_IMAGES are generated in batches once the narration exists (see
+    # _fill_image_prompts, called from call_llm).
+    meta["image_prompts"] = _clean_image_prompts(meta.get("image_prompts"))
 
     narration_prompt = (
         f"Write the complete narration for one YouTube anime recap episode.\n"
@@ -333,11 +445,7 @@ def _generate_once(sys_prompt, user_prompt, row=None):
         meta.setdefault("tags", ["anime recap", "story explained", "hindi story", "transmigration"])
         meta.setdefault("moral", moral)
         meta.setdefault("thumbnail_prompt", f"dramatic YouTube thumbnail for {topic}, cinematic lighting, high contrast")
-        ips = meta.get("image_prompts")
-        if not isinstance(ips, list) or len(ips) < N_IMAGES:
-            meta["image_prompts"] = (list(ips or []) + [
-                f"cinematic anime scene {i + 1} for {topic}, dramatic lighting"
-                for i in range(N_IMAGES)])[:N_IMAGES]
+        meta["image_prompts"] = _clean_image_prompts(meta.get("image_prompts"))
         narration = pollinations_long(user_prompt, target_words=MIN_WORDS + 500, chunk_words=850, log=log)
         meta["narration"] = narration
         meta["moral"] = meta.get("moral") or moral
@@ -437,6 +545,8 @@ Moral: {row['moral']}"""
     if words < MIN_WORDS:
         log(f"WARNING: narration still only {words} words after retries "
             f"(target {MIN_WORDS}) - video will be shorter than planned")
+    # Top up the scene prompts to N_IMAGES (story-grounded batches + template padding).
+    ep["image_prompts"] = _fill_image_prompts(ep, row, ep.get("narration") or "")
     # 2-3 word thumbnail hook: the model usually returns it; otherwise take the
     # first words of the title so the thumbnail is never text-less.
     hook = (ep.get("thumbnail_text") or "").strip().upper()
@@ -532,7 +642,15 @@ KZ_OUT = "z='if(eq(on,1),1.18,max(1.001,zoom-0.0016))'"  # zoom out
 
 def make_segment(img, seg, d, zoom_in):
     frames = max(int(d * FPS), FPS)
-    z = KZ_IN if zoom_in else KZ_OUT
+    # Spread the Ken Burns zoom across the WHOLE segment (with 40 images a
+    # segment was ~6 min but the fixed step hit 1.18 zoom after 6.5s and then
+    # froze; with 260 images each segment is ~55s and still moves end to end).
+    if frames > 1:
+        step = 0.18 / (frames - 1)
+        z = (f"z='min(1+{step:.7f}*on,1.18)'" if zoom_in
+             else f"z='max(1.18-{step:.7f}*on,1.0)'")
+    else:
+        z = KZ_IN if zoom_in else KZ_OUT
     vf = (f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
           f"zoompan={z}:d={frames}:s={W}x{H}:fps={FPS},"
           f"eq=brightness=0.0,format=yuv420p")
@@ -792,6 +910,7 @@ def main():
                     else ", Japanese 2D anime style, cinematic lighting, highly detailed")
 
     prompts = ep["image_prompts"][:N_IMAGES]
+    log(f"images to generate: {len(prompts)} (target {N_IMAGES})")
     image_paths = []
     real_images = 0
     seed0 = random.randint(1000, 999999)

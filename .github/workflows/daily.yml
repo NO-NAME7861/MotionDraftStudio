@@ -139,7 +139,8 @@ jobs:
           # (measured on real Roman-Urdu narration at length_scale 1.25).
           MIN_WORDS: "35000"
           MIN_DURATION_MIN: "210"
-          EP_IMAGES: ${{ vars.EP_IMAGES || '40' }}
+          # 260 images per ~4h video (was 40) - same long-form pipeline as Pregen Long.
+          EP_IMAGES: ${{ vars.EP_IMAGES || '260' }}
           BGM_TRACK: ${{ vars.BGM_TRACK || 'epic_ambient' }}
           BRAND_TEXT: ${{ vars.BRAND_TEXT || '' }}
           REVIEW: ${{ vars.REVIEW || '0' }}
