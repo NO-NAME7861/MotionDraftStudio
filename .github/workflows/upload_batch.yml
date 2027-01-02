@@ -30,7 +30,7 @@ concurrency:
 jobs:
   upload-batch:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
 
     steps:
       - name: Optional wait until UTC time
